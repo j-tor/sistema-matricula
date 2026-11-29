@@ -7,6 +7,7 @@ import TituloSeccion from '../ui/TituloSeccion';
 import { fechaDeHoy } from './fechas';
 import { rejilla } from './rejilla';
 import { DEPARTAMENTOS, MUNICIPIOS } from './ubicaciones';
+import { marcar } from './validacion';
 
 // Los nombres coinciden con las tablas "responsable" y "alumno_responsable". No se pide salario.
 export const responsableVacio = {
@@ -15,6 +16,7 @@ export const responsableVacio = {
   identidad: '',
   telefonoFijo: '',
   celular: '',
+  correo: '',
   lugarNacimiento: '',
   fechaNacimiento: '',
   ocupacion: '',
@@ -36,7 +38,7 @@ const sinSeleccion = (
 );
 
 // Parte II de la ficha de matrícula
-export default function DatosResponsable({ responsable, onCambiar }) {
+export default function DatosResponsable({ responsable, errores = {}, onCambiar }) {
   const cambiar = (campo) => (e) => onCambiar({ ...responsable, [campo]: e.target.value });
   const municipios = MUNICIPIOS[responsable.departamento];
   const hoy = fechaDeHoy();
@@ -58,12 +60,13 @@ export default function DatosResponsable({ responsable, onCambiar }) {
       />
 
       <Box sx={rejilla(3)}>
-        <Campo label="Nombre y apellido" placeholder="Nombres y apellidos" required {...texto('nombreCompleto', 100)} />
+        <Campo label="Nombre y apellido" placeholder="Nombres y apellidos" required {...texto('nombreCompleto', 100)} {...marcar(errores.nombreCompleto)} />
         <Campo
           label="Parentesco"
           select
           required
           value={responsable.parentesco}
+          {...marcar(errores.parentesco)}
           onChange={cambiar('parentesco')}
           slotProps={listaVaciaVisible}
         >
@@ -74,17 +77,23 @@ export default function DatosResponsable({ responsable, onCambiar }) {
             </MenuItem>
           ))}
         </Campo>
-        <Campo label="N.º de identidad" placeholder="0000-0000-00000" required {...texto('identidad', 20)} />
+        <Campo label="N.º de identidad" placeholder="0000-0000-00000" required {...texto('identidad', 20)} {...marcar(errores.identidad)} />
         <Campo label="Teléfono fijo" type="tel" placeholder="0000-0000" {...texto('telefonoFijo', 20)} />
-        <Campo label="Celular" type="tel" placeholder="0000-0000" required {...texto('celular', 20)} />
+        <Campo label="Celular" type="tel" placeholder="0000-0000" required {...texto('celular', 20)} {...marcar(errores.celular)} />
+        <Campo
+          label="Correo electrónico"
+          type="email"
+          placeholder="nombre@dominio.com"
+          {...texto('correo', 100)}
+          {...marcar(errores.correo)}
+        />
         <Campo label="Lugar de nacimiento" placeholder="Municipio, departamento" {...texto('lugarNacimiento', 100)} />
         <Campo
           label="Fecha de nacimiento"
           type="date"
           value={responsable.fechaNacimiento}
           onChange={cambiar('fechaNacimiento')}
-          error={fechaFutura}
-          helperText={fechaFutura ? 'La fecha de nacimiento no puede ser futura.' : undefined}
+          {...marcar(fechaFutura ? 'La fecha de nacimiento no puede ser futura.' : errores.fechaNacimiento)}
           slotProps={{ htmlInput: { min: '1900-01-01', max: hoy } }}
         />
         <Campo label="Ocupación" placeholder="Ocupación actual" {...texto('ocupacion', 60)} />
