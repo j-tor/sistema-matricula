@@ -242,3 +242,64 @@ export const validarNuevaMatricula = (body: unknown) => {
 };
 
 export type NuevaMatriculaValidada = ReturnType<typeof validarNuevaMatricula>;
+
+function camposPresentes<T extends Record<string, () => unknown>>(datos: Datos, validadores: T) {
+  const resultado: Record<string, unknown> = {};
+  for (const campo of Object.keys(datos)) {
+    if (!Object.hasOwn(validadores, campo)) {
+      throw new BadRequestException(`Campo no permitido: ${campo}.`);
+    }
+    resultado[campo] = validadores[campo]();
+  }
+  return resultado as Partial<{ [K in keyof T]: ReturnType<T[K]> }>;
+}
+
+export function validarEdicionFicha(idMatricula: number, body: unknown) {
+  entero(idMatricula, "idMatricula");
+  const ficha = objeto(body, "la ficha de matrícula");
+  const datos = camposPresentes(ficha, {
+    alumno: () => {
+      const alumno = objeto(ficha.alumno, "los datos del alumno");
+      return camposPresentes(alumno, {
+        nombreCompleto: () => nombre(alumno, "nombreCompleto"),
+        identidad: () => identidad(alumno, "identidad"),
+        fechaNacimiento: () => fecha(alumno, "fechaNacimiento", true)!,
+        telefono: () => telefono(alumno, "telefono"),
+        direccion: () => texto(alumno, "direccion", 200),
+      });
+    },
+    responsable: () => {
+      const responsable = objeto(ficha.responsable, "los datos del responsable");
+      return camposPresentes(responsable, {
+        nombreCompleto: () => nombre(responsable, "nombreCompleto"),
+        identidad: () => identidad(responsable, "identidad"),
+        telefonoFijo: () => telefono(responsable, "telefonoFijo"),
+        celular: () => telefono(responsable, "celular", true)!,
+        correo: () => {
+          const correo = texto(responsable, "correo", 100);
+          if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+            throw new BadRequestException("Ingrese un correo electrónico válido.");
+          }
+          return correo;
+        },
+        fechaNacimiento: () => fecha(responsable, "fechaNacimiento"),
+        ocupacion: () => texto(responsable, "ocupacion", 60),
+        direccion: () => texto(responsable, "direccion", 200),
+        departamento: () => texto(responsable, "departamento", 50),
+        municipio: () => texto(responsable, "municipio", 60),
+        aldeaColonia: () => texto(responsable, "aldeaColonia", 100),
+      });
+    },
+    idResponsable: () => entero(ficha.idResponsable, "idResponsable"),
+    confirmarResponsableCompartido: () => booleano(ficha, "confirmarResponsableCompartido"),
+  });
+
+  const editaResponsable = Object.keys(datos.responsable ?? {}).length > 0;
+  if (Object.keys(datos.alumno ?? {}).length === 0 && !editaResponsable) {
+    throw new BadRequestException("Proporcione al menos un campo para corregir.");
+  }
+  if (editaResponsable && datos.idResponsable === undefined) {
+    throw new BadRequestException("Indique el idResponsable que desea corregir.");
+  }
+  return datos;
+}
