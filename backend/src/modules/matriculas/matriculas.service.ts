@@ -1,0 +1,215 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { EstadoMatricula, NivelEducativo, Prisma } from "@prisma/client";
+import { PrismaService } from "../../database/prisma.service";
+import { validarNuevaMatricula } from "./validar-ficha";
+
+@Injectable()
+export class MatriculasService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async crear(body: unknown, idUsuario: number) {
+    const datos = validarNuevaMatricula(body);
+
+    try {
+      return await this.prisma.conAuditoria(idUsuario, async (tx) => {
+        const anio = await tx.anioLectivo.findUnique({
+          where: { anio: datos.anio },
+        });
+
+        if (!anio || !anio.activo) {
+          throw new BadRequestException(
+            "El año lectivo no existe o está desactivado.",
+          );
+        }
+
+        const [fechaServidor] = await tx.$queryRaw<{ anio: number }[]>`
+            SELECT EXTRACT(
+              YEAR FROM (now() AT TIME ZONE 'America/Tegucigalpa')
+            )::int AS anio
+          `;
+
+        if (datos.anio > fechaServidor.anio) {
+          throw new BadRequestException(
+            "No se permiten matrículas en años futuros.",
+          );
+        }
+
+        const seccion = await tx.seccion.findUnique({
+          where: {
+            idSeccion: datos.matricula.idSeccion,
+          },
+          include: {
+            curso: true,
+            bachillerato: true,
+          },
+        });
+
+        if (!seccion) {
+          throw new NotFoundException("La sección seleccionada no existe.");
+        }
+
+        if (!seccion.activo || !seccion.curso.activo) {
+          throw new BadRequestException(
+            "El curso o la sección están desactivados.",
+          );
+        }
+
+        if (
+          seccion.anio !== datos.anio ||
+          seccion.idCurso !== datos.matricula.idCurso
+        ) {
+          throw new BadRequestException(
+            "La sección no corresponde al año lectivo y curso seleccionados.",
+          );
+        }
+
+        const esMedia = seccion.curso.nivel === NivelEducativo.MEDIA;
+
+        if (esMedia) {
+          if (!datos.matricula.idBachillerato) {
+            throw new BadRequestException(
+              "El bachillerato es obligatorio para educación media.",
+            );
+          }
+
+          if (
+            seccion.idBachillerato !== datos.matricula.idBachillerato ||
+            !seccion.bachillerato?.activo
+          ) {
+            throw new BadRequestException(
+              "El bachillerato no corresponde a la sección seleccionada o está desactivado.",
+            );
+          }
+        } else if (datos.matricula.idBachillerato !== null) {
+          throw new BadRequestException(
+            "El bachillerato solo aplica a educación media.",
+          );
+        }
+
+        const area = esMedia ? "Educación media" : "Ciclo básico";
+        const alumnoExistente = await tx.alumno.findUnique({
+          where: {
+            identidad: datos.alumno.identidad,
+          },
+        });
+
+        if (alumnoExistente) {
+          const duplicada = await tx.matricula.findFirst({
+            where: {
+              idAlumno: alumnoExistente.idAlumno,
+              anio: datos.anio,
+              estado: EstadoMatricula.VIGENTE,
+            },
+          });
+
+          if (duplicada) {
+            throw new ConflictException(
+              "El alumno ya tiene una matrícula vigente en este año lectivo.",
+            );
+          }
+        }
+
+        const alumno = alumnoExistente
+          ? await tx.alumno.update({
+              where: {
+                idAlumno: alumnoExistente.idAlumno,
+              },
+              data: datos.alumno,
+            })
+          : await tx.alumno.create({
+              data: datos.alumno,
+            });
+
+        const responsableExistente = await tx.responsable.findUnique({
+          where: {
+            identidad: datos.responsable.identidad,
+          },
+        });
+        const { parentesco, ...datosResponsable } = datos.responsable;
+        const responsable = responsableExistente
+          ? await tx.responsable.update({
+              where: {
+                idResponsable: responsableExistente.idResponsable,
+              },
+              data: datosResponsable,
+            })
+          : await tx.responsable.create({
+              data: datosResponsable,
+            });
+
+        await tx.alumnoResponsable.upsert({
+          where: {
+            idAlumno_idResponsable: {
+              idAlumno: alumno.idAlumno,
+              idResponsable: responsable.idResponsable,
+            },
+          },
+          update: {
+            parentesco,
+          },
+          create: {
+            idAlumno: alumno.idAlumno,
+            idResponsable: responsable.idResponsable,
+            parentesco,
+          },
+        });
+
+        const matricula = await tx.matricula.create({
+          data: {
+            idAlumno: alumno.idAlumno,
+            idSeccion: seccion.idSeccion,
+            anio: datos.anio,
+            area,
+            jornada: datos.matricula.jornada,
+            materiaRetrasada: datos.matricula.materiaRetrasada,
+            estado: EstadoMatricula.VIGENTE,
+            registradoPor: idUsuario,
+          },
+        });
+
+        await tx.saludMatricula.create({
+          data: {
+            idMatricula: matricula.idMatricula,
+            ...datos.salud,
+          },
+        });
+
+        return {
+          mensaje: "Matrícula registrada correctamente.",
+          idMatricula: matricula.idMatricula,
+          idAlumno: alumno.idAlumno,
+          idResponsable: responsable.idResponsable,
+          anio: matricula.anio,
+          area: matricula.area,
+          estado: matricula.estado,
+        };
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === "P2002") {
+          throw new ConflictException(
+            "Ya existe un registro con esa identidad o una matrícula vigente para este alumno y año lectivo.",
+          );
+        }
+
+        if (error.code === "P2003") {
+          throw new ConflictException(
+            "Uno de los registros relacionados ya no está disponible.",
+          );
+        }
+
+        if (error.code === "P2034") {
+          throw new ConflictException(
+            "Se produjo un conflicto de concurrencia. Intente nuevamente.",
+          );
+        }
+      }
+      throw error;
+    }
+  }
+}

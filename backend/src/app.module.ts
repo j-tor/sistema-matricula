@@ -6,9 +6,10 @@ import { AniosLectivosModule } from "./modules/anios-lectivos/anios-lectivos.mod
 import { CursosModule } from "./modules/cursos/cursos.module";
 import { AutenticacionModule } from "./modules/autenticacion/autenticacion.module";
 import { SeccionesModule } from "./modules/secciones/secciones.module";
+import { MatriculasModule } from './modules/matriculas/matriculas.module';
 
 @Module({
-  imports: [DatabaseModule, HealthModule, AniosLectivosModule, CursosModule, AutenticacionModule, SeccionesModule],
+  imports: [DatabaseModule, HealthModule, AniosLectivosModule, CursosModule, AutenticacionModule, SeccionesModule, MatriculasModule],
   controllers: [AppController],
 })
 export class AppModule {}
