@@ -6,11 +6,78 @@ import {
 } from "@nestjs/common";
 import { EstadoMatricula, NivelEducativo, Prisma } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
-import { validarNuevaMatricula } from "./validar-ficha";
+import { validarEdicionFicha, validarNuevaMatricula } from "./validar-ficha";
 
 @Injectable()
 export class MatriculasService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async actualizarFicha(idMatricula: number, body: unknown, idUsuario: number) {
+    const datos = validarEdicionFicha(idMatricula, body);
+
+    try {
+      return await this.prisma.conAuditoria(idUsuario, async (tx) => {
+        const matricula = await tx.matricula.findUnique({
+          where: { idMatricula },
+          select: { idAlumno: true },
+        });
+        if (!matricula) throw new NotFoundException("La matrícula no existe.");
+        const { idAlumno } = matricula;
+
+        if (datos.idResponsable !== undefined && datos.responsable) {
+          const idResponsable = datos.idResponsable;
+          // El bloqueo del responsable también serializa nuevas asociaciones por su clave foránea.
+          const [vinculo] = await tx.$queryRaw<{ id_responsable: number }[]>`
+            SELECT r.id_responsable
+            FROM matricula.responsable AS r
+            JOIN matricula.alumno_responsable AS ar USING (id_responsable)
+            WHERE r.id_responsable = ${idResponsable} AND ar.id_alumno = ${idAlumno}
+            FOR UPDATE OF r, ar
+          `;
+          if (!vinculo) {
+            throw new NotFoundException("El responsable no está asociado a este alumno.");
+          }
+          const responsable = await tx.responsable.findUniqueOrThrow({ where: { idResponsable } });
+          const hayCambios = Object.entries(datos.responsable).some(([campo, valor]) => {
+            const anterior = responsable[campo as keyof typeof responsable];
+            return valor instanceof Date
+              ? !(anterior instanceof Date) || anterior.getTime() !== valor.getTime()
+              : anterior !== valor;
+          });
+
+          if (hayCambios) {
+            const otrosAlumnos = await tx.alumnoResponsable.count({
+              where: { idResponsable, idAlumno: { not: idAlumno } },
+            });
+            if (otrosAlumnos > 0 && !datos.confirmarResponsableCompartido) {
+              throw new ConflictException({
+                statusCode: 409,
+                codigo: "RESPONSABLE_COMPARTIDO",
+                message: "El responsable está vinculado a otros alumnos. Confirme el cambio antes de guardar.",
+                otrosAlumnos,
+              });
+            }
+            await tx.responsable.update({ where: { idResponsable }, data: datos.responsable });
+          }
+        }
+
+        if (datos.alumno && Object.keys(datos.alumno).length > 0) {
+          await tx.alumno.update({ where: { idAlumno }, data: datos.alumno });
+        }
+        return { mensaje: "Ficha actualizada correctamente.", idMatricula, idAlumno };
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === "P2002") {
+          throw new ConflictException("Ya existe un registro con esa identidad.");
+        }
+        if (error.code === "P2034") {
+          throw new ConflictException("Se produjo un conflicto de concurrencia. Intente nuevamente.");
+        }
+      }
+      throw error;
+    }
+  }
 
   async crear(body: unknown, idUsuario: number) {
     const datos = validarNuevaMatricula(body);

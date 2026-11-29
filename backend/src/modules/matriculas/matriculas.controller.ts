@@ -1,10 +1,12 @@
-import { Body, Controller, Post } from "@nestjs/common";
+import { Body, Controller, Param, ParseIntPipe, Patch, Post } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiBody,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -17,6 +19,32 @@ import { MatriculasService } from "./matriculas.service";
 @Controller("api/matriculas")
 export class MatriculasController {
   constructor(private readonly matriculasService: MatriculasService) {}
+
+  @Patch(":id/ficha")
+  @ApiOperation({ summary: "Corregir los datos del alumno y su responsable en la misma operación" })
+  @ApiBody({
+    schema: {
+      type: "object",
+      properties: {
+        alumno: { type: "object", example: { telefono: "9999-8888" } },
+        idResponsable: { type: "integer", description: "Requerido al corregir el responsable." },
+        responsable: { type: "object", example: { celular: "9888-7777" } },
+        confirmarResponsableCompartido: { type: "boolean", default: false },
+      },
+    },
+  })
+  @ApiOkResponse({ description: "Ficha actualizada correctamente." })
+  @ApiBadRequestResponse({ description: "La ficha contiene datos inválidos." })
+  @ApiNotFoundResponse({ description: "La matrícula o el vínculo con el responsable no existe." })
+  @ApiConflictResponse({ description: "Identidad duplicada o edición de un responsable compartido pendiente de confirmación." })
+  @ApiUnauthorizedResponse({ description: "Sesión inválida o expirada." })
+  actualizarFicha(
+    @Param("id", ParseIntPipe) idMatricula: number,
+    @Body() body: unknown,
+    @UsuarioActual() usuario: UsuarioSesion,
+  ) {
+    return this.matriculasService.actualizarFicha(idMatricula, body, usuario.idUsuario);
+  }
 
   @Post()
   @ApiOperation({
