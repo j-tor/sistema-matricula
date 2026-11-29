@@ -147,12 +147,35 @@ const detalleSalud = (
   return respuesta ? valor : null;
 };
 
-export const validarNuevaMatricula = (body: unknown) => {
-  const ficha = objeto(body, "la ficha de matrícula");
+function validarAlumnoParaMatricula(ficha: Datos) {
+  if (Object.hasOwn(ficha, "idAlumno")) {
+    if (Object.hasOwn(ficha, "alumno") || Object.hasOwn(ficha, "emergencia")) {
+      throw new BadRequestException("Envíe idAlumno o los datos del alumno y de emergencia.");
+    }
+    return { idAlumno: entero(ficha.idAlumno, "idAlumno"), alumno: null };
+  }
 
   const alumno = objeto(ficha.alumno, "los datos del alumno");
-  const responsable = objeto(ficha.responsable, "los datos del responsable");
   const emergencia = objeto(ficha.emergencia, "el contacto de emergencia");
+  return {
+    idAlumno: null,
+    alumno: {
+      nombreCompleto: nombre(alumno, "nombreCompleto"),
+      identidad: identidad(alumno, "identidad"),
+      fechaNacimiento: fecha(alumno, "fechaNacimiento", true)!,
+      telefono: telefono(alumno, "telefono"),
+      direccion: texto(alumno, "direccion", 200),
+      emergenciaNombre: nombre(emergencia, "emergenciaNombre"),
+      emergenciaDireccion: texto(emergencia, "emergenciaDireccion", 200),
+      emergenciaTelefono: telefono(emergencia, "emergenciaTelefono", true)!,
+    },
+  };
+}
+
+export const validarNuevaMatricula = (body: unknown) => {
+  const ficha = objeto(body, "la ficha de matrícula");
+  const alumno = validarAlumnoParaMatricula(ficha);
+  const responsable = objeto(ficha.responsable, "los datos del responsable");
   const salud = objeto(ficha.salud, "los datos de salud");
   const matricula = objeto(ficha.matricula, "los datos de matrícula");
 
@@ -181,16 +204,7 @@ export const validarNuevaMatricula = (body: unknown) => {
   return {
     anio: entero(ficha.anioLectivo, "anioLectivo", 32767),
 
-    alumno: {
-      nombreCompleto: nombre(alumno, "nombreCompleto"),
-      identidad: identidad(alumno, "identidad"),
-      fechaNacimiento: fecha(alumno, "fechaNacimiento", true)!,
-      telefono: telefono(alumno, "telefono"),
-      direccion: texto(alumno, "direccion", 200),
-      emergenciaNombre: nombre(emergencia, "emergenciaNombre"),
-      emergenciaDireccion: texto(emergencia, "emergenciaDireccion", 200),
-      emergenciaTelefono: telefono(emergencia, "emergenciaTelefono", true)!,
-    },
+    ...alumno,
 
     responsable: {
       nombreCompleto: nombre(responsable, "nombreCompleto"),

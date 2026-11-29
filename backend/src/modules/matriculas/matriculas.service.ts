@@ -160,9 +160,7 @@ export class MatriculasService {
 
         const area = esMedia ? "Educación media" : "Ciclo básico";
         const alumnoExistente = await tx.alumno.findUnique({
-          where: {
-            identidad: datos.alumno.identidad,
-          },
+          where: datos.alumno ? { identidad: datos.alumno.identidad } : { idAlumno: datos.idAlumno },
         });
 
         if (alumnoExistente) {
@@ -181,16 +179,11 @@ export class MatriculasService {
           }
         }
 
-        const alumno = alumnoExistente
-          ? await tx.alumno.update({
-              where: {
-                idAlumno: alumnoExistente.idAlumno,
-              },
-              data: datos.alumno,
-            })
-          : await tx.alumno.create({
-              data: datos.alumno,
-            });
+        let alumno = alumnoExistente;
+        if (!alumno) {
+          if (!datos.alumno) throw new NotFoundException("El alumno seleccionado no existe.");
+          alumno = await tx.alumno.create({ data: datos.alumno });
+        }
 
         const responsableExistente = await tx.responsable.findUnique({
           where: {
