@@ -4,12 +4,13 @@ import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
 import Typography from '@mui/material/Typography';
 import Campo from '../ui/Campo';
+import { marcar } from './validacion';
 
 /**
  * Pregunta de Sí/No. Al responder "Sí" aparece el campo "Especifique";
  * al volver a "No" el campo se oculta y su texto se borra.
  */
-export default function PreguntaSiNo({ nombre, pregunta, respuesta, detalle, onCambiar }) {
+export default function PreguntaSiNo({ nombre, pregunta, respuesta, detalle, error, onCambiar }) {
   return (
     <Box>
       <Typography id={`${nombre}-pregunta`} sx={{ fontSize: 13, fontWeight: 600 }}>
@@ -35,6 +36,7 @@ export default function PreguntaSiNo({ nombre, pregunta, respuesta, detalle, onC
           placeholder="Detalle la información"
           required
           value={detalle}
+          {...marcar(error)}
           onChange={(e) => onCambiar(true, e.target.value)}
           slotProps={{ htmlInput: { maxLength: 200 } }}
         />

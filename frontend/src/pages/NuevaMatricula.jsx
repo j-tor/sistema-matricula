@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -8,6 +8,7 @@ import DatosEmergencia, { emergenciaVacia } from '../components/matricula/DatosE
 import DatosMatricula, { matriculaVacia } from '../components/matricula/DatosMatricula';
 import DatosResponsable, { responsableVacio } from '../components/matricula/DatosResponsable';
 import BarraGuardar from '../components/matricula/BarraGuardar';
+import { contarErrores, validarFicha } from '../components/matricula/validacion';
 // DATOS DE EJEMPLO: reemplazar por los cursos, secciones y bachilleratos del backend
 import { cursosEjemplo, bachilleratosEjemplo } from '../mocks/cursos';
 
@@ -18,17 +19,41 @@ export default function NuevaMatricula() {
   const [emergencia, setEmergencia] = useState(emergenciaVacia);
   const [matricula, setMatricula] = useState(matriculaVacia);
   const [responsable, setResponsable] = useState(responsableVacio);
-  const [avisoGuardar, setAvisoGuardar] = useState(false);
+  const [intentos, setIntentos] = useState(0); // veces que se pulsó "Guardar matrícula"
+  const formulario = useRef(null);
+
+  // Los errores se muestran desde el primer intento de guardar y se quitan al corregir cada campo
+  const revision = validarFicha({
+    alumno,
+    salud,
+    emergencia,
+    matricula,
+    responsable,
+    anioLectivo,
+    cursos: cursosEjemplo,
+  });
+  const errores = intentos > 0 ? revision : {};
+  const pendientes = intentos > 0 ? contarErrores(revision) : 0;
+  const fichaCompleta = intentos > 0 && pendientes === 0;
 
   // Las secciones son de un año lectivo: si cambia el año hay que elegirla de nuevo
   useEffect(() => {
     setMatricula((actual) => ({ ...actual, idSeccion: '' }));
   }, [anioLectivo]);
 
-  // Solo visual: el guardado se conecta con el backend en su propia tarea (#39)
+  // Al intentar guardar con errores, se lleva al usuario al primer campo por corregir
+  useEffect(() => {
+    if (intentos === 0) return;
+    const marcado = formulario.current.querySelector('.MuiInputBase-root.Mui-error');
+    if (!marcado) return;
+    marcado.scrollIntoView({ block: 'center' });
+    marcado.querySelector('[role="combobox"], input:not([aria-hidden="true"])')?.focus({ preventScroll: true });
+  }, [intentos]);
+
+  // Solo valida: el guardado con el backend no forma parte de esta tarea
   const handleSubmit = (e) => {
     e.preventDefault();
-    setAvisoGuardar(true);
+    setIntentos((actual) => actual + 1);
   };
 
   return (
@@ -40,27 +65,34 @@ export default function NuevaMatricula() {
 
       <Box
         component="form"
+        ref={formulario}
         noValidate
         onSubmit={handleSubmit}
         sx={{ display: 'flex', flexDirection: 'column', gap: 2.25 }}
       >
-        <DatosAlumno alumno={alumno} salud={salud} onCambiarAlumno={setAlumno} onCambiarSalud={setSalud} />
-        <DatosEmergencia emergencia={emergencia} onCambiar={setEmergencia} />
+        <DatosAlumno
+          alumno={alumno}
+          salud={salud}
+          errores={errores.alumno}
+          erroresSalud={errores.salud}
+          onCambiarAlumno={setAlumno}
+          onCambiarSalud={setSalud}
+        />
+        <DatosEmergencia emergencia={emergencia} errores={errores.emergencia} onCambiar={setEmergencia} />
         <DatosMatricula
           matricula={matricula}
           anioLectivo={anioLectivo}
           cursos={cursosEjemplo}
           bachilleratos={bachilleratosEjemplo}
+          errores={errores.matricula}
           onCambiar={setMatricula}
         />
-        <DatosResponsable responsable={responsable} onCambiar={setResponsable} />
+        <DatosResponsable responsable={responsable} errores={errores.responsable} onCambiar={setResponsable} />
 
-        {avisoGuardar && (
-          <Alert severity="info" onClose={() => setAvisoGuardar(false)}>
-            La ficha todavía no se guarda: falta conectarla con el sistema.
-          </Alert>
+        {fichaCompleta && (
+          <Alert severity="info">La ficha está completa, pero todavía no se guarda: falta conectarla con el sistema.</Alert>
         )}
-        <BarraGuardar />
+        <BarraGuardar pendientes={pendientes} />
       </Box>
     </>
   );

@@ -5,6 +5,7 @@ import TituloSeccion from '../ui/TituloSeccion';
 import PreguntaSiNo from './PreguntaSiNo';
 import { calcularEdad, fechaDeHoy } from './fechas';
 import { rejilla } from './rejilla';
+import { marcar } from './validacion';
 
 // Los nombres coinciden con las tablas "alumno" y "salud_matricula" de la base de datos
 export const alumnoVacio = {
@@ -36,7 +37,7 @@ const textoEdad = (edad) => {
 };
 
 // Parte I de la ficha de matrícula
-export default function DatosAlumno({ alumno, salud, onCambiarAlumno, onCambiarSalud }) {
+export default function DatosAlumno({ alumno, salud, errores = {}, erroresSalud = {}, onCambiarAlumno, onCambiarSalud }) {
   const cambiar = (campo) => (e) => onCambiarAlumno({ ...alumno, [campo]: e.target.value });
   const hoy = fechaDeHoy();
   const fechaFutura = alumno.fechaNacimiento > hoy;
@@ -51,6 +52,7 @@ export default function DatosAlumno({ alumno, salud, onCambiarAlumno, onCambiarS
           placeholder="Nombres y apellidos"
           required
           value={alumno.nombreCompleto}
+          {...marcar(errores.nombreCompleto)}
           onChange={cambiar('nombreCompleto')}
           slotProps={{ htmlInput: { maxLength: 100 } }}
         />
@@ -59,6 +61,7 @@ export default function DatosAlumno({ alumno, salud, onCambiarAlumno, onCambiarS
           placeholder="0000-0000-00000"
           required
           value={alumno.identidad}
+          {...marcar(errores.identidad)}
           onChange={cambiar('identidad')}
           slotProps={{ htmlInput: { maxLength: 20 } }}
         />
@@ -68,8 +71,7 @@ export default function DatosAlumno({ alumno, salud, onCambiarAlumno, onCambiarS
           required
           value={alumno.fechaNacimiento}
           onChange={cambiar('fechaNacimiento')}
-          error={fechaFutura}
-          helperText={fechaFutura ? 'La fecha de nacimiento no puede ser futura.' : undefined}
+          {...marcar(fechaFutura ? 'La fecha de nacimiento no puede ser futura.' : errores.fechaNacimiento)}
           slotProps={{ htmlInput: { min: '1900-01-01', max: hoy } }}
         />
         <Campo
@@ -104,6 +106,7 @@ export default function DatosAlumno({ alumno, salud, onCambiarAlumno, onCambiarS
             pregunta={texto}
             respuesta={salud[campo]}
             detalle={salud[detalle]}
+            error={erroresSalud[detalle]}
             onCambiar={(si, valor) => onCambiarSalud({ ...salud, [campo]: si, [detalle]: valor })}
           />
         ))}
