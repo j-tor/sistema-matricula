@@ -16,8 +16,9 @@ export const cursosEjemplo = [
   { idCurso: 6, codigo: '12vo', nombre: 'Duodécimo', nivel: 'MEDIA', secciones: [seccion(12, 1, 38), seccion(13, 2, 40)] },
 ];
 
+// Mismos nombres que carga el backend en prisma/seed.ts
 export const bachilleratosEjemplo = [
-  { idBachillerato: 1, nombre: 'Ciencias y Humanidades' },
-  { idBachillerato: 2, nombre: 'Técnico Profesional en Informática' },
-  { idBachillerato: 3, nombre: 'Técnico Profesional en Contaduría y Finanzas' },
+  { idBachillerato: 1, nombre: 'Informática' },
+  { idBachillerato: 2, nombre: 'Innovación y Desarrollo Agropecuario' },
+  { idBachillerato: 3, nombre: 'Electromecánica' },
 ];
