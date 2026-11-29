@@ -201,7 +201,7 @@ model Matricula {
   idAlumno         Int             @map("id_alumno")
   idSeccion        Int             @map("id_seccion")
   anio             Int             @db.SmallInt
-  area             String?         @db.VarChar(40)
+  area             String          @db.VarChar(40)
   jornada          String?         @db.VarChar(20)
   materiaRetrasada String?         @map("materia_retrasada") @db.VarChar(100)
   fechaMatricula   DateTime        @default(now()) @map("fecha_matricula") @db.Date
