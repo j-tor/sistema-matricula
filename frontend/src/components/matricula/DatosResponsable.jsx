@@ -7,7 +7,7 @@ import TituloSeccion from '../ui/TituloSeccion';
 import { fechaDeHoy } from './fechas';
 import { rejilla } from './rejilla';
 import { DEPARTAMENTOS, MUNICIPIOS } from './ubicaciones';
-import { marcar } from './validacion';
+import { marcar, limpiarNombre } from './validacion';
 
 // Los nombres coinciden con las tablas "responsable" y "alumno_responsable". No se pide salario.
 export const responsableVacio = {
@@ -17,7 +17,6 @@ export const responsableVacio = {
   telefonoFijo: '',
   celular: '',
   correo: '',
-  lugarNacimiento: '',
   fechaNacimiento: '',
   ocupacion: '',
   direccion: '',
@@ -39,7 +38,14 @@ const sinSeleccion = (
 
 // Parte II de la ficha de matrícula
 export default function DatosResponsable({ responsable, errores = {}, onCambiar }) {
-  const cambiar = (campo) => (e) => onCambiar({ ...responsable, [campo]: e.target.value });
+  const cambiar = (campo) => (e) => {
+    const valor =
+      campo === "nombreCompleto"
+        ? limpiarNombre(e.target.value)
+        : e.target.value;
+
+    onCambiar({ ...responsable, [campo]: valor });
+  };
   const municipios = MUNICIPIOS[responsable.departamento];
   const hoy = fechaDeHoy();
   const fechaFutura = responsable.fechaNacimiento > hoy;
@@ -78,7 +84,7 @@ export default function DatosResponsable({ responsable, errores = {}, onCambiar 
           ))}
         </Campo>
         <Campo label="N.º de identidad" placeholder="0000-0000-00000" required {...texto('identidad', 20)} {...marcar(errores.identidad)} />
-        <Campo label="Teléfono fijo" type="tel" placeholder="0000-0000" {...texto('telefonoFijo', 20)} />
+        <Campo label="Teléfono fijo" type="tel" placeholder="0000-0000" {...texto('telefonoFijo', 20)} {...marcar(errores.telefonoFijo)} />
         <Campo label="Celular" type="tel" placeholder="0000-0000" required {...texto('celular', 20)} {...marcar(errores.celular)} />
         <Campo
           label="Correo electrónico"
@@ -87,7 +93,6 @@ export default function DatosResponsable({ responsable, errores = {}, onCambiar 
           {...texto('correo', 100)}
           {...marcar(errores.correo)}
         />
-        <Campo label="Lugar de nacimiento" placeholder="Municipio, departamento" {...texto('lugarNacimiento', 100)} />
         <Campo
           label="Fecha de nacimiento"
           type="date"
@@ -114,6 +119,7 @@ export default function DatosResponsable({ responsable, errores = {}, onCambiar 
           value={responsable.departamento}
           // El municipio depende del departamento, así que se borra al cambiarlo
           onChange={(e) => onCambiar({ ...responsable, departamento: e.target.value, municipio: '' })}
+          {...marcar(errores.departamento)}
           slotProps={listaVaciaVisible}
         >
           {sinSeleccion}
@@ -130,6 +136,7 @@ export default function DatosResponsable({ responsable, errores = {}, onCambiar 
             select
             value={responsable.municipio}
             onChange={cambiar('municipio')}
+            {...marcar(errores.municipio)}
             slotProps={listaVaciaVisible}
           >
             {sinSeleccion}
@@ -140,7 +147,7 @@ export default function DatosResponsable({ responsable, errores = {}, onCambiar 
             ))}
           </Campo>
         ) : (
-          <Campo key="municipio-texto" label="Municipio" placeholder="Escriba el municipio" {...texto('municipio', 60)} />
+          <Campo key="municipio-texto" label="Municipio" placeholder="Escriba el municipio" {...texto('municipio', 60)} {...marcar(errores.municipio)} />
         )}
         <Campo label="Comunidad (aldea o colonia)" placeholder="Escriba la comunidad" {...texto('aldeaColonia', 100)} />
       </Box>
