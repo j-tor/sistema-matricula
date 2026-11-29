@@ -50,7 +50,7 @@ export class MatriculasController {
   @ApiOperation({
     summary: "Registrar una matrícula nueva completa",
     description:
-      "Guarda alumno, responsable, contacto de emergencia, salud y matrícula en una sola transacción.",
+      "Envía alumno y emergencia para un registro nuevo, o idAlumno para reutilizar un alumno sin cambiar sus datos guardados.",
   })
   @ApiCreatedResponse({
     description: "Matrícula registrada correctamente.",
@@ -69,12 +69,20 @@ export class MatriculasController {
       type: "object",
       required: [
         "anioLectivo",
-        "alumno",
         "responsable",
-        "emergencia",
         "salud",
         "matricula",
       ],
+      properties: {
+        anioLectivo: { type: "integer" },
+        idAlumno: { type: "integer", minimum: 1, description: "ID devuelto por GET /api/alumnos/buscar." },
+        alumno: { type: "object" },
+        emergencia: { type: "object" },
+        responsable: { type: "object" },
+        salud: { type: "object" },
+        matricula: { type: "object" },
+      },
+      oneOf: [{ required: ["idAlumno"] }, { required: ["alumno", "emergencia"] }],
       example: {
         anioLectivo: 2026,
         alumno: {
