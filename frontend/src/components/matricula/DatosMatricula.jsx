@@ -6,7 +6,7 @@ import Tarjeta from '../ui/Tarjeta';
 import TituloSeccion from '../ui/TituloSeccion';
 import { nombreSeccion } from '../cursos/niveles';
 import { rejilla } from './rejilla';
-import { marcar, requiereBachillerato } from './validacion';
+import { marcar, requiereBachillerato, areaDeCurso } from './validacion';
 
 // El año lectivo no está aquí: se toma del selector de la barra superior
 export const matriculaVacia = {
@@ -18,7 +18,6 @@ export const matriculaVacia = {
   materiaRetrasada: '',
 };
 
-const AREAS = ['Ciclo básico', 'Educación media'];
 const JORNADAS = ['Matutina', 'Vespertina'];
 
 // Propiedades comunes de las listas: muestran "Seleccionar" mientras no hay valor
@@ -43,9 +42,21 @@ export default function DatosMatricula({ matricula, anioLectivo, cursos = [], ba
   const secciones = curso?.secciones ?? [];
 
   const cambiar = (campo) => (e) => onCambiar({ ...matricula, [campo]: e.target.value });
+  const cambiarCurso = (e) => {
+    const idCurso = e.target.value;
 
-  // Al cambiar de curso se borran la sección y el bachillerato, que dependen de él
-  const cambiarCurso = (e) => onCambiar({ ...matricula, idCurso: e.target.value, idSeccion: '', idBachillerato: '' });
+    const cursoSeleccionado = cursos.find(
+      (c) => String(c.idCurso) === String(idCurso),
+    );
+
+    onCambiar({
+      ...matricula,
+      idCurso,
+      idSeccion: "",
+      idBachillerato: "",
+      area: areaDeCurso(cursoSeleccionado),
+    });
+  };
 
   return (
     <Tarjeta>
@@ -102,14 +113,23 @@ export default function DatosMatricula({ matricula, anioLectivo, cursos = [], ba
             </MenuItem>
           ))}
         </Campo>
-        <Campo label="Área" {...lista} value={matricula.area} onChange={cambiar('area')}>
-          {sinSeleccion}
-          {AREAS.map((area) => (
-            <MenuItem key={area} value={area}>
-              {area}
-            </MenuItem>
-          ))}
-        </Campo>
+        <Campo
+          label="Área"
+          required
+          value={matricula.area}
+          placeholder="—"
+          ayuda="Se asigna automáticamente según el curso"
+          {...marcar(errores.area)}
+          slotProps={{
+            input: {
+              readOnly: true,
+              sx: {
+                bgcolor: "#F0F2F5",
+                color: "text.secondary",
+              },
+            },
+          }}
+        />
         <Campo label="Jornada" required {...lista} value={matricula.jornada} onChange={cambiar('jornada')} {...marcar(errores.jornada)}>
           {sinSeleccion}
           {JORNADAS.map((jornada) => (
@@ -123,6 +143,7 @@ export default function DatosMatricula({ matricula, anioLectivo, cursos = [], ba
           placeholder="Ninguna"
           value={matricula.materiaRetrasada}
           onChange={cambiar('materiaRetrasada')}
+          {...marcar(errores.materiaRetrasada)}
           slotProps={{ htmlInput: { maxLength: 100 } }}
         />
       </Box>

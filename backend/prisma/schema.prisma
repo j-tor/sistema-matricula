@@ -168,7 +168,6 @@ model Responsable {
   telefonoFijo     String?   @map("telefono_fijo") @db.VarChar(20)
   celular          String?   @db.VarChar(20)
   correo           String?   @db.VarChar(100)
-  lugarNacimiento  String?   @map("lugar_nacimiento") @db.VarChar(100)
   fechaNacimiento  DateTime? @map("fecha_nacimiento") @db.Date
   ocupacion        String?   @db.VarChar(60)
   direccion        String?   @db.VarChar(200)

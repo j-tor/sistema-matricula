@@ -3,7 +3,7 @@ import Campo from '../ui/Campo';
 import Tarjeta from '../ui/Tarjeta';
 import TituloSeccion from '../ui/TituloSeccion';
 import { rejilla } from './rejilla';
-import { marcar } from './validacion';
+import { marcar, limpiarNombre } from './validacion';
 
 // En la base de datos el contacto de emergencia se guarda en la tabla "alumno"
 export const emergenciaVacia = {
@@ -13,7 +13,14 @@ export const emergenciaVacia = {
 };
 
 export default function DatosEmergencia({ emergencia, errores = {}, onCambiar }) {
-  const cambiar = (campo) => (e) => onCambiar({ ...emergencia, [campo]: e.target.value });
+  const cambiar = (campo) => (e) => {
+    const valor =
+      campo === "emergenciaNombre"
+        ? limpiarNombre(e.target.value)
+        : e.target.value;
+
+    onCambiar({ ...emergencia, [campo]: valor });
+  };
 
   return (
     <Tarjeta>

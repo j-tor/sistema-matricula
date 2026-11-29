@@ -5,7 +5,7 @@ import TituloSeccion from '../ui/TituloSeccion';
 import PreguntaSiNo from './PreguntaSiNo';
 import { calcularEdad, fechaDeHoy } from './fechas';
 import { rejilla } from './rejilla';
-import { marcar } from './validacion';
+import { marcar, limpiarNombre } from './validacion';
 
 // Los nombres coinciden con las tablas "alumno" y "salud_matricula" de la base de datos
 export const alumnoVacio = {
@@ -38,7 +38,13 @@ const textoEdad = (edad) => {
 
 // Parte I de la ficha de matrícula
 export default function DatosAlumno({ alumno, salud, errores = {}, erroresSalud = {}, onCambiarAlumno, onCambiarSalud }) {
-  const cambiar = (campo) => (e) => onCambiarAlumno({ ...alumno, [campo]: e.target.value });
+  const cambiar = (campo) => (e) => {
+    const valor =
+      campo === "nombreCompleto"
+        ? limpiarNombre(e.target.value)
+        : e.target.value;
+    onCambiarAlumno({ ...alumno, [campo]: valor });
+  };
   const hoy = fechaDeHoy();
   const fechaFutura = alumno.fechaNacimiento > hoy;
 
@@ -87,8 +93,10 @@ export default function DatosAlumno({ alumno, salud, errores = {}, erroresSalud 
           placeholder="0000-0000"
           value={alumno.telefono}
           onChange={cambiar('telefono')}
+          {...marcar(errores.telefono)}
           slotProps={{ htmlInput: { maxLength: 20 } }}
         />
+
         <Campo
           label="Dirección actual"
           placeholder="Barrio, colonia o aldea"
