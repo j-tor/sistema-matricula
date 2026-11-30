@@ -4,7 +4,7 @@ import Tarjeta from '../ui/Tarjeta';
 
 const colores = {
   azul: { color: 'primary.main', bgcolor: 'primary.light' },
-  dorado: { color: '#AD7D00', bgcolor: 'secondary.light' },
+  dorado: { color: 'secondary.main', bgcolor: 'secondary.light' },
   marino: { color: 'primary.dark', bgcolor: '#E8EEF4' },
   verde: { color: 'success.main', bgcolor: '#EAF7EF' },
 };
@@ -20,7 +20,7 @@ export default function StatCard({ icono: Icono, color = 'azul', titulo, valor, 
           flex: '0 0 auto',
           display: 'grid',
           placeItems: 'center',
-          borderRadius: 2,
+          borderRadius: '15px',
           ...colores[color],
         }}
       >
@@ -28,7 +28,7 @@ export default function StatCard({ icono: Icono, color = 'azul', titulo, valor, 
       </Box>
       <Box sx={{ display: 'flex', flexDirection: 'column' }}>
         <Typography sx={{ color: 'text.secondary', fontSize: 12, mb: 0.625 }}>{titulo}</Typography>
-        <Typography sx={{ fontSize: 29, fontWeight: 700, color: 'primary.dark', lineHeight: 1 }}>{valor}</Typography>
+        <Typography sx={{ fontSize: 31, fontWeight: 700, lineHeight: 1 }}>{valor}</Typography>
         {detalle && (
           <Typography component="div" sx={{ color: 'text.secondary', fontSize: 11, mt: 1, '& b': { color: 'success.main' } }}>
             {detalle}

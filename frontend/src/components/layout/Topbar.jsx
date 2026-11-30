@@ -3,6 +3,7 @@ import Box from "@mui/material/Box";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
 import Typography from "@mui/material/Typography";
+import { antetituloSx, fuenteTitulos, superficieClara } from "../../theme/theme";
 
 const iniciales = (nombre) =>
   nombre
@@ -27,26 +28,27 @@ export default function Topbar({
     <Box
       component="header"
       sx={{
-        height: 86,
-        px: 4,
-        bgcolor: "background.paper",
-        borderBottom: 1,
-        borderColor: "divider",
+        ...superficieClara,
+        borderRadius: "22px",
+        height: 80,
+        mx: 2,
+        mt: 2,
+        px: 3,
         display: "flex",
         justifyContent: "space-between",
         alignItems: "center",
         position: "sticky",
-        top: 0,
+        top: 16,
         zIndex: 15,
       }}
     >
       <Box>
-        <Typography sx={{ color: "text.secondary", fontSize: 11, mb: 0.375 }}>
+        <Typography sx={{ ...antetituloSx, fontSize: 9.5, mb: 0.375 }}>
           Sistema de Matrícula Estudiantil
         </Typography>
         <Typography
           component="h1"
-          sx={{ fontSize: 22, color: "primary.dark", fontWeight: 700 }}
+          sx={{ fontFamily: fuenteTitulos, fontSize: 21, fontWeight: 600 }}
         >
           {titulo}
         </Typography>

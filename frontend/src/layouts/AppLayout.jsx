@@ -71,7 +71,6 @@ export default function AppLayout() {
       sx={{
         display: "flex",
         minHeight: "100vh",
-        bgcolor: "background.default",
       }}
     >
       <Sidebar />
@@ -93,7 +92,7 @@ export default function AppLayout() {
         <Box
           component="main"
           sx={{
-            px: 4,
+            px: 3,
             pt: 3.5,
             pb: 6.25,
             maxWidth: 1600,

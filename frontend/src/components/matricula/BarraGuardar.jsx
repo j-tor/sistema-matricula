@@ -15,7 +15,7 @@ export default function BarraGuardar({
     <Box
       sx={{
         position: "sticky",
-        bottom: 0,
+        bottom: 16,
         zIndex: 14,
         display: "flex",
         justifyContent: "space-between",
@@ -24,11 +24,13 @@ export default function BarraGuardar({
         gap: 1.5,
         px: 2.75,
         py: 1.75,
-        bgcolor: "rgba(255,255,255,.97)",
+        // Casi opaca porque el formulario pasa por detrás
+        bgcolor: "rgba(255,255,255,.96)",
+        backdropFilter: "blur(22px)",
         border: 1,
         borderColor: tieneErrores ? "error.main" : "divider",
-        borderRadius: 2,
-        boxShadow: "0 -4px 18px rgba(20,45,70,.1)",
+        borderRadius: "20px",
+        boxShadow: "0 12px 34px rgba(13,50,90,.18)",
       }}
     >
       <Box role={tieneErrores ? "alert" : undefined}>
