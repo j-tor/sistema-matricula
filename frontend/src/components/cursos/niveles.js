@@ -4,6 +4,8 @@ export const NIVELES = {
   MEDIA: 'Bachillerato',
 };
 
+export const textoEstudiantes = (n) => `${n} ${n === 1 ? 'estudiante' : 'estudiantes'}`;
+
 export const nombreSeccion = (curso, seccion) => `${curso.codigo}-${seccion.numero}`;
 
 const normalizar = (texto) =>

@@ -3,3 +3,22 @@
   Agrega aquí solo estilos globales específicos del proyecto.
 */
 
+/* Fondo fluido azul del inicio de sesión y del menú lateral. El resto de la aplicación es blanco. */
+.fondo-fluido {
+  background: #082f55 url('./assets/fondo.svg') center / cover no-repeat;
+}
+
+/* Entrada de la tarjeta de inicio de sesión y sacudida al fallar */
+@keyframes entrar {
+  from { opacity: 0; transform: translateY(18px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes sacudir {
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

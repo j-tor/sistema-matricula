@@ -45,6 +45,6 @@ export default function RequiereSesion() {
       </Alert>
     );
   }
-  if (!usuario) return <p role="status">Verificando sesión…</p>;
+  if (!usuario) return <p role="status" style={{ textAlign: 'center', marginTop: '40vh' }}>Verificando sesión…</p>;
   return <Outlet context={usuario} />;
 }

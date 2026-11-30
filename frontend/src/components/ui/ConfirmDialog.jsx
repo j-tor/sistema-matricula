@@ -22,8 +22,7 @@ export default function ConfirmDialog({
       open={abierto}
       onClose={onCancelar}
       slotProps={{
-        paper: { sx: { width: 440, borderRadius: '10px', p: 3.75, textAlign: 'center' } },
-        backdrop: { sx: { bgcolor: 'rgba(8,29,47,.55)', backdropFilter: 'blur(2px)' } },
+        paper: { sx: { width: 440, p: 3.75, textAlign: 'center' } },
       }}
     >
       <Box
@@ -35,15 +34,15 @@ export default function ConfirmDialog({
           display: 'grid',
           placeItems: 'center',
           borderRadius: '50%',
-          bgcolor: soloAviso ? '#FFF0F0' : 'secondary.light',
-          color: soloAviso ? 'error.main' : '#9A7000',
+          bgcolor: soloAviso ? '#FDF0F0' : 'secondary.light',
+          color: soloAviso ? 'error.main' : 'secondary.main',
           fontSize: 20,
           fontWeight: 800,
         }}
       >
         !
       </Box>
-      <Typography component="h2" sx={{ color: 'primary.dark', fontSize: 18, fontWeight: 700, lineHeight: 1.4 }}>
+      <Typography component="h2" sx={{ fontSize: 19, fontWeight: 600, lineHeight: 1.4 }}>
         {titulo}
       </Typography>
       {mensaje && (

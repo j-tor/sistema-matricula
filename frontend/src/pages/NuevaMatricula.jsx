@@ -3,19 +3,32 @@ import { useOutletContext } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import PageIntro from '../components/layout/PageIntro';
-import DatosAlumno, { alumnoVacio, saludVacia } from '../components/matricula/DatosAlumno';
+import DatosAlumno, { alumnoVacio } from '../components/matricula/DatosAlumno';
+import DatosSalud, { saludVacia } from '../components/matricula/DatosSalud';
 import DatosEmergencia, { emergenciaVacia } from '../components/matricula/DatosEmergencia';
 import DatosMatricula, { matriculaVacia } from '../components/matricula/DatosMatricula';
 import DatosResponsable, { responsableVacio } from '../components/matricula/DatosResponsable';
 import BarraGuardar from '../components/matricula/BarraGuardar';
+import SeccionPlegable, { DURACION_PLEGADO } from '../components/matricula/SeccionPlegable';
 import { contarErrores, validarFicha } from '../components/matricula/validacion';
-// DATOS DE EJEMPLO: reemplazar por los cursos, secciones y bachilleratos del backend
-import { cursosEjemplo, bachilleratosEjemplo } from '../mocks/cursos';
 import api from '../services/api';
+
+// Partes de la ficha, en el orden en que se llenan. `grupos` son sus bloques de validación.
+const SECCIONES = [
+  { id: 'alumno', titulo: 'Datos del alumno', grupos: ['alumno'] },
+  { id: 'salud', titulo: 'Salud y contacto de emergencia', grupos: ['salud', 'emergencia'] },
+  { id: 'responsable', titulo: 'Padre o encargado', grupos: ['responsable'] },
+  { id: 'matricula', titulo: 'Datos de matrícula', grupos: ['matricula'] },
+];
+
+const faltantes = (errores, { grupos }) => grupos.reduce((total, g) => total + Object.keys(errores[g] ?? {}).length, 0);
+
+const unir = (...partes) => partes.filter(Boolean).join(' · ');
 
 export default function NuevaMatricula() {
   const { anioLectivo } = useOutletContext();
   const [cursos, setCursos] = useState([]);
+  const [bachilleratos, setBachilleratos] = useState([]);
   const [cargandoCursos, setCargandoCursos] = useState(true);
   const [errorCursos, setErrorCursos] = useState('');
   const [alumno, setAlumno] = useState(alumnoVacio);
@@ -24,6 +37,9 @@ export default function NuevaMatricula() {
   const [matricula, setMatricula] = useState(matriculaVacia);
   const [responsable, setResponsable] = useState(responsableVacio);
   const [intentos, setIntentos] = useState(0); // veces que se pulsó "Guardar matrícula"
+  const [abierta, setAbierta] = useState('alumno'); // solo una sección abierta a la vez
+  const [revisadas, setRevisadas] = useState([]); // secciones donde se pulsó "Continuar"
+  const [irA, setIrA] = useState(null); // sección a la que hay que desplazarse
   const formulario = useRef(null);
   const [guardando, setGuardando] = useState(false);
   const [guardada, setGuardada] = useState(false);
@@ -44,12 +60,15 @@ export default function NuevaMatricula() {
       }
 
       try {
-        const [respuestaCursos, respuestaSecciones] =
+        const [respuestaCursos, respuestaSecciones, respuestaBachilleratos] =
           await Promise.all([
             api.get('/cursos', {
               signal: controller.signal,
             }),
             api.get('/secciones', {
+              signal: controller.signal,
+            }),
+            api.get('/bachilleratos', {
               signal: controller.signal,
             }),
           ]);
@@ -59,7 +78,8 @@ export default function NuevaMatricula() {
 
         if (
           !Array.isArray(listaCursos) ||
-          !Array.isArray(listaSecciones)
+          !Array.isArray(listaSecciones) ||
+          !Array.isArray(respuestaBachilleratos.data)
         ) {
           throw new Error('Respuesta inválida del servidor');
         }
@@ -79,6 +99,7 @@ export default function NuevaMatricula() {
 
         if (!controller.signal.aborted) {
           setCursos(disponibles);
+          setBachilleratos(respuestaBachilleratos.data);
         }
       } catch (error) {
         if (!controller.signal.aborted) {
@@ -106,7 +127,11 @@ export default function NuevaMatricula() {
     anioLectivo,
     cursos,
   });
-  const errores = intentos > 0 ? revision : {};
+  // Cada sección muestra sus errores tras pulsar "Continuar" en ella o "Guardar matrícula"
+  const estaRevisada = (seccion) => intentos > 0 || revisadas.includes(seccion.id);
+  const errores = Object.fromEntries(
+    SECCIONES.filter(estaRevisada).flatMap((s) => s.grupos.map((g) => [g, revision[g]])),
+  );
   const pendientes = intentos > 0 ? contarErrores(revision) : 0;
 
   // Las secciones son de un año lectivo: si cambia el año hay que elegirla de nuevo
@@ -114,14 +139,39 @@ export default function NuevaMatricula() {
     setMatricula((actual) => ({ ...actual, idSeccion: '' }));
   }, [anioLectivo]);
 
-  // Al intentar guardar con errores, se lleva al usuario al primer campo por corregir
+  // Cuando termina de abrirse la sección, se lleva al usuario al campo por corregir o a su inicio
   useEffect(() => {
-    if (intentos === 0) return;
-    const marcado = formulario.current.querySelector('.MuiInputBase-root.Mui-error');
-    if (!marcado) return;
-    marcado.scrollIntoView({ block: 'center' });
-    marcado.querySelector('[role="combobox"], input:not([aria-hidden="true"])')?.focus({ preventScroll: true });
-  }, [intentos]);
+    if (!irA) return undefined;
+    const espera = window.setTimeout(() => {
+      const seccion = formulario.current.querySelector(`#seccion-${irA.id}`);
+      const marcado = irA.alError && seccion?.querySelector('.MuiInputBase-root.Mui-error');
+      if (marcado) {
+        marcado.scrollIntoView({ block: 'center' });
+        marcado.querySelector('[role="combobox"], input:not([aria-hidden="true"])')?.focus({ preventScroll: true });
+      } else {
+        seccion?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }
+    }, DURACION_PLEGADO + 80);
+    return () => window.clearTimeout(espera);
+  }, [irA]);
+
+  const abrirSeccion = (id, alError = false) => {
+    setAbierta(id);
+    setIrA({ id, alError });
+  };
+
+  // "Continuar" solo avanza si la sección actual no tiene nada pendiente
+  const continuar = (indice) => {
+    const seccion = SECCIONES[indice];
+    setRevisadas((actuales) => (actuales.includes(seccion.id) ? actuales : [...actuales, seccion.id]));
+    if (faltantes(revision, seccion) > 0) abrirSeccion(seccion.id, true);
+    else abrirSeccion(SECCIONES[indice + 1].id);
+  };
+
+  // Enter dentro de un campo no debe guardar la ficha por accidente
+  const evitarEnvioConEnter = (e) => {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault();
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -142,6 +192,8 @@ export default function NuevaMatricula() {
     });
 
     if (contarErrores(erroresActuales) > 0) {
+      // Se abre la primera sección con algo por corregir
+      abrirSeccion(SECCIONES.find((s) => faltantes(erroresActuales, s) > 0).id, true);
       return;
     }
 
@@ -232,6 +284,42 @@ export default function NuevaMatricula() {
     }
   };
 
+  const cursoElegido = cursos.find((c) => String(c.idCurso) === String(matricula.idCurso));
+  const seccionElegida = cursoElegido?.secciones.find((s) => String(s.idSeccion) === String(matricula.idSeccion));
+
+  // Texto del encabezado de cada sección. No incluye datos de salud, para no dejarlos a la vista.
+  const resumenes = {
+    alumno: unir(alumno.nombreCompleto, alumno.identidad) || 'Información personal del estudiante',
+    salud: emergencia.emergenciaNombre
+      ? unir(`Emergencia: ${emergencia.emergenciaNombre}`, emergencia.emergenciaTelefono)
+      : 'Preguntas de salud y a quién llamar',
+    responsable: unir(responsable.nombreCompleto, responsable.celular) || 'Persona responsable del estudiante',
+    matricula:
+      unir(seccionElegida ? `${cursoElegido.codigo}-${seccionElegida.numero}` : cursoElegido?.codigo, matricula.jornada) ||
+      'Curso, sección y jornada',
+  };
+
+  const contenidos = {
+    alumno: <DatosAlumno alumno={alumno} errores={errores.alumno} onCambiarAlumno={setAlumno} />,
+    salud: (
+      <>
+        <DatosSalud salud={salud} errores={errores.salud} onCambiar={setSalud} />
+        <DatosEmergencia emergencia={emergencia} errores={errores.emergencia} onCambiar={setEmergencia} />
+      </>
+    ),
+    responsable: <DatosResponsable responsable={responsable} errores={errores.responsable} onCambiar={setResponsable} />,
+    matricula: (
+      <DatosMatricula
+        matricula={matricula}
+        anioLectivo={anioLectivo}
+        cursos={cursos}
+        bachilleratos={bachilleratos}
+        errores={errores.matricula}
+        onCambiar={setMatricula}
+      />
+    ),
+  };
+
   return (
     <>
       <PageIntro
@@ -244,7 +332,8 @@ export default function NuevaMatricula() {
         ref={formulario}
         noValidate
         onSubmit={handleSubmit}
-        sx={{ display: 'flex', flexDirection: 'column', gap: 2.25 }}
+        onKeyDown={evitarEnvioConEnter}
+        sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}
       >
         {cargandoCursos && (
           <Alert severity="info">
@@ -264,24 +353,30 @@ export default function NuevaMatricula() {
           </Alert>
         )}
 
-        <DatosAlumno
-          alumno={alumno}
-          salud={salud}
-          errores={errores.alumno}
-          erroresSalud={errores.salud}
-          onCambiarAlumno={setAlumno}
-          onCambiarSalud={setSalud}
-        />
-        <DatosEmergencia emergencia={emergencia} errores={errores.emergencia} onCambiar={setEmergencia} />
-        <DatosMatricula
-          matricula={matricula}
-          anioLectivo={anioLectivo}
-          cursos={cursos}
-          bachilleratos={bachilleratosEjemplo}
-          errores={errores.matricula}
-          onCambiar={setMatricula}
-        />
-        <DatosResponsable responsable={responsable} errores={errores.responsable} onCambiar={setResponsable} />
+        {SECCIONES.map((seccion, indice) => {
+          const faltan = faltantes(revision, seccion);
+          let estado = 'pendiente';
+          if (faltan === 0) estado = 'completa';
+          else if (estaRevisada(seccion)) estado = 'errores';
+
+          return (
+            <SeccionPlegable
+              key={seccion.id}
+              id={seccion.id}
+              numero={indice + 1}
+              titulo={seccion.titulo}
+              resumen={resumenes[seccion.id]}
+              estado={estado}
+              faltan={faltan}
+              abierta={abierta === seccion.id}
+              onAlternar={(_, abrir) => (abrir ? abrirSeccion(seccion.id) : setAbierta(null))}
+              onAnterior={indice > 0 ? () => abrirSeccion(SECCIONES[indice - 1].id) : undefined}
+              onContinuar={indice < SECCIONES.length - 1 ? () => continuar(indice) : undefined}
+            >
+              {contenidos[seccion.id]}
+            </SeccionPlegable>
+          );
+        })}
 
         {errorGuardado && (
           <Alert severity="error">

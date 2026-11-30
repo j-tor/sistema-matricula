@@ -29,7 +29,7 @@ export default function GraficoPorCurso({ datos = [] }) {
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
-            color: '#8A95A3',
+            color: 'text.secondary',
             fontSize: 10,
           }}
         >
@@ -46,18 +46,18 @@ export default function GraficoPorCurso({ datos = [] }) {
               alignItems: 'flex-end',
               borderBottom: 1,
               borderColor: 'divider',
-              background: 'repeating-linear-gradient(to bottom, #fff 0, #fff 51px, #edf0f4 52px)',
+              background: 'repeating-linear-gradient(to bottom, transparent 0, transparent 51px, #EDF1F6 52px)',
             }}
           >
             {datos.map(({ curso, estudiantes }) => (
               <Box key={curso} sx={{ width: 50, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <Typography sx={{ color: 'primary.dark', fontWeight: 700, fontSize: 11, mb: 0.625 }}>{estudiantes}</Typography>
+                <Typography sx={{ fontWeight: 700, fontSize: 11, mb: 0.625 }}>{estudiantes}</Typography>
                 <Box
                   sx={{
                     width: 28,
                     height: (estudiantes / maximo) * ALTURA_MAXIMA,
-                    background: 'linear-gradient(#2789D6, #1677C8)',
-                    borderRadius: '5px 5px 0 0',
+                    background: 'linear-gradient(#2789D6, #0D4F8B)',
+                    borderRadius: '10px 10px 0 0',
                   }}
                 />
               </Box>

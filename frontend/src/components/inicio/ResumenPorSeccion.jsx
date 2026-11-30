@@ -20,9 +20,9 @@ export default function ResumenPorSeccion({ secciones = [], anio }) {
       />
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(6, 1fr)' }, gap: 1.25 }}>
         {secciones.map(({ seccion, estudiantes }) => (
-          <Box key={seccion} sx={{ bgcolor: 'background.default', borderRadius: '7px', p: 1.5, display: 'flex', flexDirection: 'column' }}>
-            <Typography sx={{ color: 'primary.main', fontSize: 12, fontWeight: 700 }}>{seccion}</Typography>
-            <Typography sx={{ color: 'primary.dark', fontSize: 20, fontWeight: 700, my: 0.5 }}>{estudiantes}</Typography>
+          <Box key={seccion} sx={{ bgcolor: 'superficie.hundida', borderRadius: '16px', p: 1.75, display: 'flex', flexDirection: 'column' }}>
+            <Typography sx={{ color: 'secondary.main', fontSize: 12, fontWeight: 700 }}>{seccion}</Typography>
+            <Typography sx={{ fontSize: 24, fontWeight: 700, my: 0.5 }}>{estudiantes}</Typography>
             <Typography sx={{ color: 'text.secondary', fontSize: 11 }}>estudiantes</Typography>
           </Box>
         ))}

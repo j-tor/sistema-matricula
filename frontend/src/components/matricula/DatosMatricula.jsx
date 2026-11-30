@@ -2,8 +2,6 @@ import Box from '@mui/material/Box';
 import MenuItem from '@mui/material/MenuItem';
 import Typography from '@mui/material/Typography';
 import Campo from '../ui/Campo';
-import Tarjeta from '../ui/Tarjeta';
-import TituloSeccion from '../ui/TituloSeccion';
 import { nombreSeccion } from '../cursos/niveles';
 import { rejilla } from './rejilla';
 import { marcar, requiereBachillerato, areaDeCurso } from './validacion';
@@ -39,7 +37,15 @@ const sinSeleccion = (
 export default function DatosMatricula({ matricula, anioLectivo, cursos = [], bachilleratos = [], errores = {}, onCambiar }) {
   const curso = cursos.find((c) => c.idCurso === matricula.idCurso);
   const esBachillerato = requiereBachillerato(curso);
-  const secciones = curso?.secciones ?? [];
+  const delCurso = curso?.secciones ?? [];
+  // En 10mo a 12vo solo se ofrecen las secciones del bachillerato elegido
+  const secciones = esBachillerato
+    ? delCurso.filter((s) => String(s.idBachillerato) === String(matricula.idBachillerato))
+    : delCurso;
+  // y solo los bachilleratos que tienen alguna sección en ese curso
+  const bachilleratosDelCurso = bachilleratos.filter((b) => delCurso.some((s) => s.idBachillerato === b.idBachillerato));
+  const faltaBachillerato = esBachillerato && !matricula.idBachillerato;
+  const ayudaSeccion = !curso ? 'Elija primero el curso' : faltaBachillerato ? 'Elija primero el bachillerato' : undefined;
 
   const cambiar = (campo) => (e) => onCambiar({ ...matricula, [campo]: e.target.value });
   const cambiarCurso = (e) => {
@@ -59,8 +65,7 @@ export default function DatosMatricula({ matricula, anioLectivo, cursos = [], ba
   };
 
   return (
-    <Tarjeta>
-      <TituloSeccion titulo="Datos de matrícula" subtitulo="Asignación académica para el año lectivo" />
+    <>
 
       <Box sx={rejilla(4)}>
         <Campo
@@ -70,7 +75,7 @@ export default function DatosMatricula({ matricula, anioLectivo, cursos = [], ba
           placeholder="—"
           ayuda="Se cambia en la barra superior"
           {...marcar(errores.anioLectivo)}
-          slotProps={{ input: { readOnly: true, sx: { bgcolor: '#F0F2F5', color: 'text.secondary' } } }}
+          slotProps={{ input: { readOnly: true, sx: { bgcolor: 'superficie.hundida', color: 'text.secondary' } } }}
         />
         <Campo label="Curso" required {...lista} value={matricula.idCurso} onChange={cambiarCurso} {...marcar(errores.idCurso)}>
           {sinSeleccion}
@@ -81,35 +86,36 @@ export default function DatosMatricula({ matricula, anioLectivo, cursos = [], ba
           ))}
         </Campo>
         <Campo
+          label="Bachillerato"
+          required={esBachillerato}
+          {...lista}
+          value={matricula.idBachillerato}
+          // La sección depende del bachillerato, así que se borra al cambiarlo
+          onChange={(e) => onCambiar({ ...matricula, idBachillerato: e.target.value, idSeccion: '' })}
+          disabled={!esBachillerato}
+          {...marcar(errores.idBachillerato)}
+        >
+          {sinSeleccion}
+          {bachilleratosDelCurso.map((b) => (
+            <MenuItem key={b.idBachillerato} value={b.idBachillerato}>
+              {b.nombre}
+            </MenuItem>
+          ))}
+        </Campo>
+        <Campo
           label="Sección"
           required
           {...lista}
           value={matricula.idSeccion}
           onChange={cambiar('idSeccion')}
-          disabled={!curso}
-          ayuda={curso ? undefined : 'Elija primero el curso'}
+          disabled={!curso || faltaBachillerato}
+          ayuda={ayudaSeccion}
           {...marcar(errores.idSeccion)}
         >
           {sinSeleccion}
           {secciones.map((s) => (
             <MenuItem key={s.idSeccion} value={s.idSeccion}>
               {nombreSeccion(curso, s)}
-            </MenuItem>
-          ))}
-        </Campo>
-        <Campo
-          label="Bachillerato"
-          required={esBachillerato}
-          {...lista}
-          value={matricula.idBachillerato}
-          onChange={cambiar('idBachillerato')}
-          disabled={!esBachillerato}
-          {...marcar(errores.idBachillerato)}
-        >
-          {sinSeleccion}
-          {bachilleratos.map((b) => (
-            <MenuItem key={b.idBachillerato} value={b.idBachillerato}>
-              {b.nombre}
             </MenuItem>
           ))}
         </Campo>
@@ -124,7 +130,7 @@ export default function DatosMatricula({ matricula, anioLectivo, cursos = [], ba
             input: {
               readOnly: true,
               sx: {
-                bgcolor: "#F0F2F5",
+                bgcolor: "superficie.hundida",
                 color: "text.secondary",
               },
             },
@@ -149,10 +155,10 @@ export default function DatosMatricula({ matricula, anioLectivo, cursos = [], ba
       </Box>
 
       <Typography
-        sx={{ mt: 2.25, px: 1.625, py: 1.25, bgcolor: 'secondary.light', color: '#765C13', borderRadius: '7px', fontSize: 12 }}
+        sx={{ mt: 2.25, px: 1.625, py: 1.25, bgcolor: 'secondary.light', color: '#6C5010', border: '1px solid #EFD46F', borderRadius: '14px', fontSize: 12 }}
       >
         El campo Bachillerato se habilita al seleccionar 10mo, 11vo o 12vo, y en esos cursos es obligatorio.
       </Typography>
-    </Tarjeta>
+    </>
   );
 }

@@ -6,24 +6,24 @@ import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Paper from '@mui/material/Paper';
+import { ThemeProvider } from '@mui/material/styles';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import Logo from '../components/ui/Logo';
+import { antetituloSx, temaVidrio } from '../theme/theme';
 import api, { guardarSesion } from '../services/api';
 
-// Etiqueta visible arriba del campo, como en el diseño
+// En esta pantalla el texto de guía va dentro del campo; el nombre se conserva para lectores de pantalla
 function Campo({ label, ...props }) {
   return (
-    <Box component="label" sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, mb: 2 }}>
-      <Typography component="span" sx={{ fontSize: 13, fontWeight: 600 }}>
-        {label}
-        <Box component="b" sx={{ color: 'error.main' }}>
-          {' '}
-          *
-        </Box>
-      </Typography>
-      <TextField size="small" fullWidth {...props} />
-    </Box>
+    <TextField
+      fullWidth
+      required
+      placeholder={label}
+      sx={{ mb: 1.5, '& .MuiOutlinedInput-input': { py: 1.625, fontSize: 15 } }}
+      {...props}
+      slotProps={{ htmlInput: { 'aria-label': label } }}
+    />
   );
 }
 
@@ -58,70 +58,50 @@ export default function Login() {
   };
 
   return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        display: 'grid',
-        placeItems: 'center',
-        p: { xs: 2, sm: 6 },
-        bgcolor: 'background.default',
-      }}
-    >
+    <ThemeProvider theme={temaVidrio}>
+    <Box className="fondo-fluido" sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: { xs: 2, sm: 6 } }}>
       <Paper
         elevation={0}
         sx={{
           width: '100%',
-          maxWidth: 420,
-          px: { xs: 3, sm: 4.75 },
-          pt: 4.25,
-          pb: 3.5,
-          border: '1px solid #E1E6EB',
-          boxShadow: '0 10px 35px rgba(13,79,139,.07)',
+          maxWidth: 400,
+          px: { xs: 3, sm: 4 },
+          pt: 4.5,
+          pb: 3,
+          textAlign: 'center',
+          animation: 'entrar .6s ease both',
         }}
       >
         {/* Identidad institucional */}
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1.75,
-            pb: 3,
-            mb: 3.5,
-            borderBottom: '1px solid #EDF0F3',
-          }}
-        >
-          <Logo />
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.375 }}>
-            <Typography sx={{ color: 'primary.main', fontSize: 13, fontWeight: 700, letterSpacing: '.08em' }}>
-              CEMG TÉCNICO
-            </Typography>
-            <Typography sx={{ color: 'primary.dark', fontSize: 17, fontWeight: 700, lineHeight: 1.25 }}>
-              “Dr. Jorge Fidel Durón”
-            </Typography>
-            <Typography sx={{ color: 'text.secondary', fontSize: 11 }}>San Francisco de Yojoa, Cortés</Typography>
-          </Box>
+        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5, mb: 3.5 }}>
+          <Logo large sx={{ mb: 1 }} />
+          <Typography sx={antetituloSx}>CEMG Técnico</Typography>
+          <Typography sx={{ fontSize: 15, fontWeight: 600 }}>“Dr. Jorge Fidel Durón”</Typography>
+          <Typography sx={{ color: 'text.secondary', fontSize: 11.5 }}>San Francisco de Yojoa, Cortés</Typography>
         </Box>
 
-        <Box component="form" noValidate onSubmit={handleSubmit}>
-          <Typography sx={{ color: 'primary.main', fontWeight: 700, fontSize: 11, letterSpacing: '.09em' }}>
-            SISTEMA DE MATRÍCULA ESTUDIANTIL
-          </Typography>
-          <Typography component="h2" sx={{ color: 'primary.dark', fontSize: 25, fontWeight: 700, mt: 1, mb: 0.75 }}>
+        {/* La clave cambia con cada mensaje para repetir la sacudida */}
+        <Box
+          component="form"
+          noValidate
+          onSubmit={handleSubmit}
+          sx={{ animation: error ? 'sacudir .4s ease' : 'none' }}
+        >
+          <Typography component="h2" sx={{ fontSize: 24, fontWeight: 700, mb: 1 }}>
             Iniciar sesión
           </Typography>
-          <Typography sx={{ color: 'text.secondary', fontSize: 13, mb: 3 }}>
-            Ingrese sus credenciales para continuar.
+          <Typography sx={{ color: 'text.secondary', fontSize: 13, mb: 2.5 }}>
+            Ingrese su usuario y contraseña para entrar al sistema de matrícula.
           </Typography>
 
           {error && (
-            <Alert severity="error" variant="outlined" sx={{ mb: 2, bgcolor: '#FFF0F0', borderColor: '#EFC0C0' }}>
+            <Alert severity="error" sx={{ mb: 1.5, textAlign: 'left' }}>
               {error}
             </Alert>
           )}
 
           <Campo
             label="Usuario"
-            placeholder="Escriba su usuario"
             name="username"
             autoComplete="username"
             value={usuario}
@@ -130,7 +110,6 @@ export default function Login() {
           />
           <Campo
             label="Contraseña"
-            placeholder="Escriba su contraseña"
             type="password"
             name="password"
             autoComplete="current-password"
@@ -139,33 +118,25 @@ export default function Login() {
             error={Boolean(error && !contrasena)}
           />
 
-          <FormControlLabel
-            control={<Checkbox size="small" />}
-            label="Recordar usuario"
-            sx={{ mt: 0.25, mb: 2.5, '& .MuiFormControlLabel-label': { fontSize: 12, color: 'text.secondary' } }}
-          />
+          <Box sx={{ textAlign: 'left' }}>
+            <FormControlLabel
+              control={<Checkbox size="small" />}
+              label="Recordar usuario"
+              sx={{ mb: 1.5, '& .MuiFormControlLabel-label': { fontSize: 12.5, color: 'text.secondary' } }}
+            />
+          </Box>
 
-          <Button type="submit" variant="contained" fullWidth disabled={enviando} sx={{ height: 45 }}>
+          <Button type="submit" variant="contained" fullWidth disabled={enviando} sx={{ height: 48, fontSize: 15 }}>
             Ingresar
           </Button>
         </Box>
 
-        <Box
-          sx={{
-            mt: 3.25,
-            pt: 2.25,
-            borderTop: '1px solid #EDF0F3',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 0.5,
-            color: 'text.secondary',
-          }}
-        >
-          <Typography sx={{ fontSize: 11, fontWeight: 600 }}>Acceso exclusivo para personal autorizado</Typography>
-          <Typography sx={{ fontSize: 10 }}>Centro educativo gubernamental</Typography>
+        <Box sx={{ mt: 3, pt: 2.25, borderTop: 1, borderColor: 'divider', color: 'text.secondary' }}>
+          <Typography sx={{ fontSize: 11.5, fontWeight: 600 }}>Acceso exclusivo para personal autorizado</Typography>
+          <Typography sx={{ fontSize: 10.5, mt: 0.25 }}>Centro educativo gubernamental</Typography>
         </Box>
       </Paper>
     </Box>
+    </ThemeProvider>
   );
 }

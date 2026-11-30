@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <!-- Fondo propio de formas fluidas con los colores institucionales -->
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B4478"/>
+      <stop offset=".55" stop-color="#0A3B69"/>
+      <stop offset="1" stop-color="#062746"/>
+    </linearGradient>
+    <filter id="suave" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="38"/></filter>
+    <filter id="veta" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="7"/></filter>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#base)"/>
+  <g filter="url(#suave)">
+    <path d="M-120 160C180 40 330 330 560 300S860 40 1040 90s210 230 120 380-360 120-470 290-330 330-590 300-440-330-300-560Z" fill="#1677C8" opacity=".28"/>
+    <path d="M1250-80c200 40 480 120 450 340s-300 160-360 360 120 330-60 450-420 20-400-170 260-220 250-420-120-260-60-400S1100-110 1250-80Z" fill="#1677C8" opacity=".2"/>
+    <ellipse cx="1420" cy="880" rx="260" ry="150" fill="#F5B400" opacity=".17"/>
+    <ellipse cx="190" cy="90" rx="230" ry="130" fill="#A9D8FA" opacity=".16"/>
+  </g>
+  <g fill="none" stroke-linecap="round" filter="url(#veta)">
+    <path d="M700-60C640 150 900 250 880 440S600 640 690 840s260 150 280 240" stroke="#A9D8FA" stroke-width="26" opacity=".16"/>
+    <path d="M770-60c-40 190 230 280 200 480S700 620 790 800s250 160 250 280" stroke="#FFFFFF" stroke-width="9" opacity=".13"/>
+    <path d="M845-60c-20 170 250 270 220 470S800 620 880 790s240 170 220 290" stroke="#1677C8" stroke-width="44" opacity=".35"/>
+    <path d="M1330-40c-170 90-130 270 10 350s90 270-40 360-60 250 90 360" stroke="#A9D8FA" stroke-width="14" opacity=".15"/>
+    <path d="M-40 640c180-110 300 60 430 130s290 20 330 150 160 150 250 150" stroke="#A9D8FA" stroke-width="18" opacity=".12"/>
+    <path d="M1385-40c-150 90-110 250 30 330s90 280-40 370-50 240 100 350" stroke="#F5B400" stroke-width="5" opacity=".2"/>
+  </g>
+</svg>

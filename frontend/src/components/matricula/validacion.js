@@ -299,7 +299,11 @@ export const validarFicha = (
 
   if (curso && !vacio(matricula.idSeccion)) {
     const seccionValida = (curso.secciones ?? []).some(
-      (seccion) => String(seccion.idSeccion) === String(matricula.idSeccion),
+      (seccion) =>
+        String(seccion.idSeccion) === String(matricula.idSeccion) &&
+        (!requiereBachillerato(curso) ||
+          vacio(matricula.idBachillerato) ||
+          String(seccion.idBachillerato) === String(matricula.idBachillerato)),
     );
 
     if (!seccionValida) {
