@@ -20,15 +20,11 @@ const coloresAvatar = [
 export default function PorMatriculador({ matriculadores = [], hoy }) {
   return (
     <Tarjeta sx={{ minHeight: 325 }}>
-      <TarjetaEncabezado titulo="Por matriculador" descripcion="Matrículas vigentes del año seleccionado" />
-
-      {matriculadores.length === 0 && (
-        <Typography sx={{ fontSize: 13, color: 'text.secondary', py: 1.5 }}>Todavía no hay matrículas en este año.</Typography>
-      )}
+      <TarjetaEncabezado titulo="Por matriculador" descripcion="Actividad del año actual" />
 
       {matriculadores.map((persona, i) => (
         <Box
-          key={persona.idUsuario}
+          key={persona.nombre}
           sx={{ display: 'flex', alignItems: 'center', py: 1.5, borderBottom: 1, borderColor: 'divider' }}
         >
           <Avatar sx={{ width: 36, height: 36, fontSize: 11, fontWeight: 700, ...coloresAvatar[i % 2] }}>
@@ -36,7 +32,7 @@ export default function PorMatriculador({ matriculadores = [], hoy }) {
           </Avatar>
           <Box sx={{ ml: 1.25, display: 'flex', flexDirection: 'column' }}>
             <Typography sx={{ fontSize: 13, fontWeight: 700 }}>{persona.nombre}</Typography>
-            <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.375 }}>{persona.matriculas === 1 ? '1 matrícula' : `${persona.matriculas} matrículas`}</Typography>
+            <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.375 }}>{persona.matriculas} matrículas</Typography>
           </Box>
           <Typography sx={{ ml: 'auto', color: 'secondary.main', fontSize: 13, fontWeight: 700 }}>{persona.porcentaje}%</Typography>
         </Box>

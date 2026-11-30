@@ -18,20 +18,12 @@ export default function ResumenPorSeccion({ secciones = [], anio }) {
           </Button>
         }
       />
-      {secciones.length === 0 && (
-        <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>No hay secciones en este año lectivo.</Typography>
-      )}
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(6, 1fr)' }, gap: 1.25 }}>
-        {secciones.map(({ idSeccion, seccion, bachillerato, estudiantes }) => (
-          <Box key={idSeccion} sx={{ bgcolor: 'superficie.hundida', borderRadius: '16px', p: 1.75, display: 'flex', flexDirection: 'column' }}>
+        {secciones.map(({ seccion, estudiantes }) => (
+          <Box key={seccion} sx={{ bgcolor: 'superficie.hundida', borderRadius: '16px', p: 1.75, display: 'flex', flexDirection: 'column' }}>
             <Typography sx={{ color: 'secondary.main', fontSize: 12, fontWeight: 700 }}>{seccion}</Typography>
-            {bachillerato && (
-              <Typography noWrap title={bachillerato} sx={{ color: 'text.secondary', fontSize: 11 }}>
-                {bachillerato}
-              </Typography>
-            )}
             <Typography sx={{ fontSize: 24, fontWeight: 700, my: 0.5 }}>{estudiantes}</Typography>
-            <Typography sx={{ color: 'text.secondary', fontSize: 11 }}>{estudiantes === 1 ? 'estudiante' : 'estudiantes'}</Typography>
+            <Typography sx={{ color: 'text.secondary', fontSize: 11 }}>estudiantes</Typography>
           </Box>
         ))}
       </Box>

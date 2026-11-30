@@ -2,15 +2,12 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Tarjeta, { TarjetaEncabezado } from '../ui/Tarjeta';
 
-const ALTURA_MAXIMA = 190; // px que ocupa una barra con el valor más alto de la escala
-const DIVISIONES = 4;
+const ALTURA_MAXIMA = 185; // px de la barra más alta posible
+const ESCALA = [100, 75, 50, 25, 0];
 
 // Gráfico de barras: estudiantes matriculados por curso
 export default function GraficoPorCurso({ datos = [] }) {
-  // La escala se ajusta a los datos y siempre se divide en números enteros
-  const tope = Math.max(DIVISIONES, Math.ceil(Math.max(0, ...datos.map((d) => d.estudiantes)) / DIVISIONES) * DIVISIONES);
-  const escala = Array.from({ length: DIVISIONES + 1 }, (_, i) => tope - (tope / DIVISIONES) * i);
-  const paso = ALTURA_MAXIMA / DIVISIONES;
+  const maximo = Math.max(ESCALA[0], ...datos.map((d) => d.estudiantes));
 
   return (
     <Tarjeta sx={{ minHeight: 325 }}>
@@ -28,8 +25,7 @@ export default function GraficoPorCurso({ datos = [] }) {
         <Box
           sx={{
             width: 35,
-            pt: '14px',
-            pb: '19px',
+            pb: '25px',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
@@ -37,7 +33,7 @@ export default function GraficoPorCurso({ datos = [] }) {
             fontSize: 10,
           }}
         >
-          {escala.map((valor) => (
+          {ESCALA.map((valor) => (
             <span key={valor}>{valor}</span>
           ))}
         </Box>
@@ -50,7 +46,7 @@ export default function GraficoPorCurso({ datos = [] }) {
               alignItems: 'flex-end',
               borderBottom: 1,
               borderColor: 'divider',
-              background: `repeating-linear-gradient(to top, transparent 0, transparent ${paso - 1}px, #EDF1F6 ${paso - 1}px, #EDF1F6 ${paso}px)`,
+              background: 'repeating-linear-gradient(to bottom, transparent 0, transparent 51px, #EDF1F6 52px)',
             }}
           >
             {datos.map(({ curso, estudiantes }) => (
@@ -59,7 +55,7 @@ export default function GraficoPorCurso({ datos = [] }) {
                 <Box
                   sx={{
                     width: 28,
-                    height: (estudiantes / tope) * ALTURA_MAXIMA,
+                    height: (estudiantes / maximo) * ALTURA_MAXIMA,
                     background: 'linear-gradient(#2789D6, #0D4F8B)',
                     borderRadius: '10px 10px 0 0',
                   }}
