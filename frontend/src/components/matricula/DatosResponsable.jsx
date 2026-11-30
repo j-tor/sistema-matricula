@@ -2,8 +2,6 @@ import Box from '@mui/material/Box';
 import MenuItem from '@mui/material/MenuItem';
 import Typography from '@mui/material/Typography';
 import Campo from '../ui/Campo';
-import Tarjeta from '../ui/Tarjeta';
-import TituloSeccion from '../ui/TituloSeccion';
 import { fechaDeHoy } from './fechas';
 import { rejilla } from './rejilla';
 import { DEPARTAMENTOS, MUNICIPIOS } from './ubicaciones';
@@ -36,7 +34,6 @@ const sinSeleccion = (
   </MenuItem>
 );
 
-// Parte II de la ficha de matrícula
 export default function DatosResponsable({ responsable, errores = {}, onCambiar }) {
   const cambiar = (campo) => (e) => {
     const valor =
@@ -58,12 +55,7 @@ export default function DatosResponsable({ responsable, errores = {}, onCambiar 
   });
 
   return (
-    <Tarjeta>
-      <TituloSeccion
-        numero="II."
-        titulo="Datos del padre o encargado"
-        subtitulo="Información de la persona responsable del estudiante"
-      />
+    <>
 
       <Box sx={rejilla(3)}>
         <Campo label="Nombre y apellido" placeholder="Nombres y apellidos" required {...texto('nombreCompleto', 100)} {...marcar(errores.nombreCompleto)} />
@@ -107,7 +99,7 @@ export default function DatosResponsable({ responsable, errores = {}, onCambiar 
 
       <Typography
         component="h4"
-        sx={{ color: 'primary.dark', fontSize: 14, fontWeight: 700, mt: 2.75, pt: 2.375, mb: 1.75, borderTop: '1px solid #E9ECF0' }}
+        sx={{ fontSize: 15, fontWeight: 600, mt: 2.75, pt: 2.375, mb: 1.75, borderTop: 1, borderColor: 'divider' }}
       >
         Lugar de procedencia
       </Typography>
@@ -151,6 +143,6 @@ export default function DatosResponsable({ responsable, errores = {}, onCambiar 
         )}
         <Campo label="Comunidad (aldea o colonia)" placeholder="Escriba la comunidad" {...texto('aldeaColonia', 100)} />
       </Box>
-    </Tarjeta>
+    </>
   );
 }

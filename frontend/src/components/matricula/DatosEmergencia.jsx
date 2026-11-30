@@ -1,7 +1,6 @@
 import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
 import Campo from '../ui/Campo';
-import Tarjeta from '../ui/Tarjeta';
-import TituloSeccion from '../ui/TituloSeccion';
 import { rejilla } from './rejilla';
 import { marcar, limpiarNombre } from './validacion';
 
@@ -23,8 +22,13 @@ export default function DatosEmergencia({ emergencia, errores = {}, onCambiar })
   };
 
   return (
-    <Tarjeta>
-      <TituloSeccion titulo="Contacto de emergencia" subtitulo="Persona a quien contactar en caso de emergencia" />
+    <>
+      <Typography component="h4" sx={{ fontSize: 15, fontWeight: 600, mt: 3, mb: 0.5 }}>
+        Contacto de emergencia
+      </Typography>
+      <Typography sx={{ fontSize: 12.5, color: 'text.secondary', mb: 2 }}>
+        Persona a quien contactar en caso de emergencia
+      </Typography>
       <Box sx={rejilla(3)}>
         <Campo
           label="Nombre completo"
@@ -53,6 +57,6 @@ export default function DatosEmergencia({ emergencia, errores = {}, onCambiar })
           slotProps={{ htmlInput: { maxLength: 20 } }}
         />
       </Box>
-    </Tarjeta>
+    </>
   );
 }

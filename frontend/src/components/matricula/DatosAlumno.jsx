@@ -1,13 +1,10 @@
 import Box from '@mui/material/Box';
 import Campo from '../ui/Campo';
-import Tarjeta from '../ui/Tarjeta';
-import TituloSeccion from '../ui/TituloSeccion';
-import PreguntaSiNo from './PreguntaSiNo';
 import { calcularEdad, fechaDeHoy } from './fechas';
 import { rejilla } from './rejilla';
 import { marcar, limpiarNombre } from './validacion';
 
-// Los nombres coinciden con las tablas "alumno" y "salud_matricula" de la base de datos
+// Los nombres coinciden con la tabla "alumno" de la base de datos
 export const alumnoVacio = {
   nombreCompleto: '',
   identidad: '',
@@ -16,28 +13,12 @@ export const alumnoVacio = {
   direccion: '',
 };
 
-export const saludVacia = {
-  padeceEnfermedad: false,
-  enfermedadDetalle: '',
-  tomaMedicamento: false,
-  medicamentoDetalle: '',
-  tieneProblemaFisico: false,
-  problemaFisicoDetalle: '',
-};
-
-const preguntas = [
-  { campo: 'padeceEnfermedad', detalle: 'enfermedadDetalle', texto: '¿Padece alguna enfermedad?' },
-  { campo: 'tomaMedicamento', detalle: 'medicamentoDetalle', texto: '¿Toma algún medicamento?' },
-  { campo: 'tieneProblemaFisico', detalle: 'problemaFisicoDetalle', texto: '¿Tiene algún problema físico?' },
-];
-
 const textoEdad = (edad) => {
   if (edad === null) return '';
   return edad === 1 ? '1 año' : `${edad} años`;
 };
 
-// Parte I de la ficha de matrícula
-export default function DatosAlumno({ alumno, salud, errores = {}, erroresSalud = {}, onCambiarAlumno, onCambiarSalud }) {
+export default function DatosAlumno({ alumno, errores = {}, onCambiarAlumno }) {
   const cambiar = (campo) => (e) => {
     const valor =
       campo === "nombreCompleto"
@@ -49,8 +30,7 @@ export default function DatosAlumno({ alumno, salud, errores = {}, erroresSalud 
   const fechaFutura = alumno.fechaNacimiento > hoy;
 
   return (
-    <Tarjeta>
-      <TituloSeccion numero="I." titulo="Datos del alumno" subtitulo="Información personal del estudiante" />
+    <>
 
       <Box sx={rejilla(3)}>
         <Campo
@@ -85,7 +65,7 @@ export default function DatosAlumno({ alumno, salud, errores = {}, erroresSalud 
           placeholder="—"
           value={textoEdad(calcularEdad(alumno.fechaNacimiento))}
           ayuda="Se calcula automáticamente"
-          slotProps={{ input: { readOnly: true, sx: { bgcolor: '#F0F2F5', color: 'text.secondary' } } }}
+          slotProps={{ input: { readOnly: true, sx: { bgcolor: 'superficie.hundida', color: 'text.secondary' } } }}
         />
         <Campo
           label="Teléfono/Cel."
@@ -105,20 +85,6 @@ export default function DatosAlumno({ alumno, salud, errores = {}, erroresSalud 
           slotProps={{ htmlInput: { maxLength: 200 } }}
         />
       </Box>
-
-      <Box sx={{ ...rejilla(3), bgcolor: 'background.default', borderRadius: 2, p: 2, mt: 2.5 }}>
-        {preguntas.map(({ campo, detalle, texto }) => (
-          <PreguntaSiNo
-            key={campo}
-            nombre={campo}
-            pregunta={texto}
-            respuesta={salud[campo]}
-            detalle={salud[detalle]}
-            error={erroresSalud[detalle]}
-            onCambiar={(si, valor) => onCambiarSalud({ ...salud, [campo]: si, [detalle]: valor })}
-          />
-        ))}
-      </Box>
-    </Tarjeta>
+    </>
   );
 }
