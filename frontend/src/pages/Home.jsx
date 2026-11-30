@@ -1,4 +1,7 @@
 import { Link, useOutletContext } from 'react-router-dom';
+import Alert from '@mui/material/Alert';
+import CircularProgress from '@mui/material/CircularProgress';
+import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import NoteAddOutlinedIcon from '@mui/icons-material/NoteAddOutlined';
@@ -11,8 +14,7 @@ import StatCard from '../components/inicio/StatCard';
 import GraficoPorCurso from '../components/inicio/GraficoPorCurso';
 import PorMatriculador from '../components/inicio/PorMatriculador';
 import ResumenPorSeccion from '../components/inicio/ResumenPorSeccion';
-// DATOS DE EJEMPLO: reemplazar por la información del backend
-import resumen from '../mocks/inicio';
+import useResumenInicio from '../components/inicio/useResumenInicio';
 
 const saludo = () => {
   const hora = new Date().getHours();
@@ -22,14 +24,15 @@ const saludo = () => {
 };
 
 function Home() {
-  const { totales } = resumen;
-  const { usuario } = useOutletContext();
+  const { usuario, anioLectivo } = useOutletContext();
+  const { resumen, cargando, error, reintentar } = useResumenInicio(anioLectivo);
+  const totales = resumen?.totales;
   const nombre = usuario.nombreCompleto.split(' ')[0];
 
   return (
     <>
       <PageIntro
-        antetitulo={`RESUMEN DEL AÑO LECTIVO ${resumen.anio}`}
+        antetitulo={`RESUMEN DEL AÑO LECTIVO ${anioLectivo || ''}`}
         titulo={`${saludo()}, ${nombre}`}
         descripcion="Consulte el estado actual de las matrículas del centro educativo."
         acciones={
@@ -39,6 +42,21 @@ function Home() {
         }
       />
 
+      {error && (
+        <Alert severity="error" action={<Button onClick={reintentar}>Reintentar</Button>}>
+          {error}
+        </Alert>
+      )}
+
+      {cargando && (
+        <Box role="status" sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 1.5, py: 7 }}>
+          <CircularProgress size={24} />
+          <Typography>Cargando el resumen...</Typography>
+        </Box>
+      )}
+
+      {resumen && (
+      <>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, gap: 2, mb: 2.25 }}>
         <StatCard
           icono={PeopleOutlinedIcon}
@@ -80,6 +98,8 @@ function Home() {
       </Box>
 
       <ResumenPorSeccion secciones={resumen.porSeccion} anio={resumen.anio} />
+      </>
+      )}
     </>
   );
 }

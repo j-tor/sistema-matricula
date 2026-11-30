@@ -2,12 +2,15 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Tarjeta, { TarjetaEncabezado } from '../ui/Tarjeta';
 
-const ALTURA_MAXIMA = 185; // px de la barra más alta posible
-const ESCALA = [100, 75, 50, 25, 0];
+const ALTURA_MAXIMA = 190; // px que ocupa una barra con el valor más alto de la escala
+const DIVISIONES = 4;
 
 // Gráfico de barras: estudiantes matriculados por curso
 export default function GraficoPorCurso({ datos = [] }) {
-  const maximo = Math.max(ESCALA[0], ...datos.map((d) => d.estudiantes));
+  // La escala se ajusta a los datos y siempre se divide en números enteros
+  const tope = Math.max(DIVISIONES, Math.ceil(Math.max(0, ...datos.map((d) => d.estudiantes)) / DIVISIONES) * DIVISIONES);
+  const escala = Array.from({ length: DIVISIONES + 1 }, (_, i) => tope - (tope / DIVISIONES) * i);
+  const paso = ALTURA_MAXIMA / DIVISIONES;
 
   return (
     <Tarjeta sx={{ minHeight: 325 }}>
@@ -25,15 +28,16 @@ export default function GraficoPorCurso({ datos = [] }) {
         <Box
           sx={{
             width: 35,
-            pb: '25px',
+            pt: '14px',
+            pb: '19px',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
-            color: '#8A95A3',
+            color: 'text.secondary',
             fontSize: 10,
           }}
         >
-          {ESCALA.map((valor) => (
+          {escala.map((valor) => (
             <span key={valor}>{valor}</span>
           ))}
         </Box>
@@ -46,18 +50,18 @@ export default function GraficoPorCurso({ datos = [] }) {
               alignItems: 'flex-end',
               borderBottom: 1,
               borderColor: 'divider',
-              background: 'repeating-linear-gradient(to bottom, #fff 0, #fff 51px, #edf0f4 52px)',
+              background: `repeating-linear-gradient(to top, transparent 0, transparent ${paso - 1}px, #EDF1F6 ${paso - 1}px, #EDF1F6 ${paso}px)`,
             }}
           >
             {datos.map(({ curso, estudiantes }) => (
               <Box key={curso} sx={{ width: 50, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <Typography sx={{ color: 'primary.dark', fontWeight: 700, fontSize: 11, mb: 0.625 }}>{estudiantes}</Typography>
+                <Typography sx={{ fontWeight: 700, fontSize: 11, mb: 0.625 }}>{estudiantes}</Typography>
                 <Box
                   sx={{
                     width: 28,
-                    height: (estudiantes / maximo) * ALTURA_MAXIMA,
-                    background: 'linear-gradient(#2789D6, #1677C8)',
-                    borderRadius: '5px 5px 0 0',
+                    height: (estudiantes / tope) * ALTURA_MAXIMA,
+                    background: 'linear-gradient(#2789D6, #0D4F8B)',
+                    borderRadius: '10px 10px 0 0',
                   }}
                 />
               </Box>
