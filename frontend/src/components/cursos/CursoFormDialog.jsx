@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -7,63 +8,93 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import MenuItem from '@mui/material/MenuItem';
 import Campo from '../ui/Campo';
+import { mensajeDeError } from '../../services/errores';
+import { GRADOS } from './grados';
 import { NIVELES } from './niveles';
-
-const vacio = { codigo: '', nombre: '', nivel: '' };
 
 /**
  * Formulario para crear o editar un curso.
- * Si recibe `curso` se abre en modo edición con sus datos.
+ * Al crear se elige el grado y el sistema asigna el código y el nivel.
+ * Al editar solo cambia el nombre.
+ * - existentes: cursos activos, para no ofrecer un grado ya creado.
+ * - onGuardar: debe devolver una promesa; si falla, el error se muestra aquí.
  */
-export default function CursoFormDialog({ abierto, curso, onCerrar, onGuardar }) {
-  const [form, setForm] = useState(vacio);
+export default function CursoFormDialog({ abierto, curso, existentes = [], onCerrar, onGuardar }) {
+  const [nombre, setNombre] = useState('');
+  const [error, setError] = useState('');
+  const [guardando, setGuardando] = useState(false);
   const editando = Boolean(curso);
+  const grado = GRADOS.find((g) => g.nombre === nombre);
+  const codigo = editando ? curso.codigo : grado?.codigo;
+  const nivel = editando ? curso.nivel : grado?.nivel;
 
-  const cambiar = (campo) => (event) => setForm((actual) => ({ ...actual, [campo]: event.target.value }));
+  const iniciar = () => {
+    setNombre(curso?.nombre ?? '');
+    setError('');
+  };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    // El código no se envía: lo genera el sistema
-    const { codigo: _codigo, ...datos } = form;
-    onGuardar(datos);
+    if (guardando) return;
+    if (!nombre.trim()) {
+      setError(editando ? 'Escriba el nombre del curso.' : 'Elija el grado del curso.');
+      return;
+    }
+    setGuardando(true);
+    setError('');
+    try {
+      await onGuardar(editando ? { nombre: nombre.trim() } : grado);
+    } catch (causa) {
+      setError(mensajeDeError(causa, 'No se pudo guardar el curso.'));
+    } finally {
+      setGuardando(false);
+    }
   };
 
   return (
     <Dialog
       open={abierto}
-      onClose={onCerrar}
+      onClose={guardando ? undefined : onCerrar}
       fullWidth
       maxWidth="xs"
-      slotProps={{ transition: { onEnter: () => setForm(curso ? { ...vacio, ...curso } : vacio) } }}
+      slotProps={{ transition: { onEnter: iniciar } }}
     >
-      <Box component="form" onSubmit={handleSubmit}>
-        <DialogTitle sx={{ color: 'primary.dark', fontWeight: 700 }}>
-          {editando ? 'Editar curso' : 'Crear curso'}
-        </DialogTitle>
+      <Box component="form" noValidate onSubmit={handleSubmit}>
+        <DialogTitle sx={{ fontWeight: 600 }}>{editando ? 'Editar curso' : 'Crear curso'}</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '8px !important' }}>
-          {/* El código lo asigna el sistema al guardar: aquí solo se muestra */}
+          {error && <Alert severity="error">{error}</Alert>}
+          {editando ? (
+            <Campo
+              label="Nombre"
+              required
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+              slotProps={{ htmlInput: { maxLength: 20 } }}
+            />
+          ) : (
+            <Campo label="Grado" select required value={nombre} onChange={(e) => setNombre(e.target.value)}>
+              {GRADOS.map((g) => (
+                <MenuItem key={g.codigo} value={g.nombre} disabled={existentes.some((c) => c.codigo === g.codigo)}>
+                  {g.nombre}
+                </MenuItem>
+              ))}
+            </Campo>
+          )}
           <Campo
             label="Código"
-            value={editando ? form.codigo : ''}
+            value={codigo ?? ''}
             placeholder="Se genera automáticamente"
             disabled
-            ayuda={editando ? 'El código no se puede modificar.' : 'El sistema asigna el código al guardar el curso.'}
+            ayuda={editando ? 'El código no se puede modificar.' : 'El sistema lo asigna según el grado.'}
           />
-          <Campo label="Nombre" placeholder="Ej. Séptimo grado" required value={form.nombre} onChange={cambiar('nombre')} />
-          <Campo label="Nivel" select required value={form.nivel} onChange={cambiar('nivel')}>
-            {Object.entries(NIVELES).map(([valor, etiqueta]) => (
-              <MenuItem key={valor} value={valor}>
-                {etiqueta}
-              </MenuItem>
-            ))}
-          </Campo>
+          <Campo label="Nivel" value={NIVELES[nivel] ?? ''} placeholder="Se asigna según el grado" disabled />
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5 }}>
-          <Button variant="outlined" onClick={onCerrar}>
+          <Button variant="outlined" onClick={onCerrar} disabled={guardando}>
             Cancelar
           </Button>
-          <Button type="submit" variant="contained">
-            {editando ? 'Guardar cambios' : 'Crear curso'}
+          <Button type="submit" variant="contained" disabled={guardando}>
+            {guardando ? 'Guardando...' : editando ? 'Guardar cambios' : 'Crear curso'}
           </Button>
         </DialogActions>
       </Box>

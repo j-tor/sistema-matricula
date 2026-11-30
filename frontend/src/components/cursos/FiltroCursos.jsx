@@ -17,7 +17,7 @@ const iconoSx = {
   height: 40,
   border: 1,
   borderColor: 'divider',
-  borderRadius: 2,
+  borderRadius: '15px',
   color: 'text.secondary',
   '&:hover': { color: 'primary.main', borderColor: 'primary.main', bgcolor: 'primary.light' },
 };
@@ -26,8 +26,8 @@ const limpiarActivoSx = {
   ...iconoSx,
   color: 'error.main',
   borderColor: 'error.main',
-  bgcolor: '#FFF0F0',
-  '&:hover': { color: '#FFFFFF', borderColor: 'error.main', bgcolor: 'error.main' },
+  bgcolor: '#FDF0F0',
+  '&:hover': { color: '#FFFFFF', borderColor: 'error.main', bgcolor: 'error.dark' },
 };
 
 export const filtroVacio = { texto: '', idCurso: '', numeroSeccion: '', nivel: '' };
@@ -49,11 +49,12 @@ export default function FiltroCursos({ cursos = [], filtro, onCambiar, vista = '
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', md: '4fr repeat(3, 1fr) auto auto' },
+          gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr) auto auto', lg: '4fr repeat(3, 1fr) auto auto' },
           gap: 1.5,
           alignItems: 'end',
         }}
       >
+        <Box sx={{ gridColumn: { md: '1 / -1', lg: 'auto' } }}>
         <Campo
           label="Buscar"
           placeholder="Curso o sección (ej. 7mo-1)"
@@ -69,6 +70,7 @@ export default function FiltroCursos({ cursos = [], filtro, onCambiar, vista = '
             },
           }}
         />
+        </Box>
         <Campo label="Curso" select value={filtro.idCurso} onChange={cambiar('idCurso')} slotProps={{ select: { displayEmpty: true } }}>
           <MenuItem value="">Todos</MenuItem>
           {cursos.map((curso) => (
