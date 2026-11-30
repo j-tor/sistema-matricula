@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
 } from "@nestjs/common";
 import { EstadoMatricula, NivelEducativo, Prisma } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
@@ -94,13 +95,19 @@ export class MatriculasService {
           );
         }
 
-        const [fechaServidor] = await tx.$queryRaw<{ anio: number }[]>`
-            SELECT EXTRACT(
-              YEAR FROM (now() AT TIME ZONE 'America/Tegucigalpa')
-            )::int AS anio
-          `;
+        const [relojOficial] = await tx.$queryRaw<{ anio: number }[]>`
+          SELECT "anio"::int AS anio
+          FROM "matricula"."reloj_anio_oficial"
+          WHERE "id" = 1
+        `;
 
-        if (datos.anio > fechaServidor.anio) {
+        if (!relojOficial || !Number.isInteger(relojOficial.anio)) {
+          throw new ServiceUnavailableException(
+            "No hay un año oficial verificado. Inténtelo nuevamente.",
+          );
+        }
+
+        if (datos.anio > relojOficial.anio) {
           throw new BadRequestException(
             "No se permiten matrículas en años futuros.",
           );

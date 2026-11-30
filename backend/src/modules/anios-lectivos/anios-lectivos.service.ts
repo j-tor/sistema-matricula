@@ -166,7 +166,7 @@ export class AniosLectivosService {
       );
     }
 
-    return this.validarAnio(valor);
+    return valor;
   }
 
   private validarObjeto(body: unknown): Record<string, unknown> {

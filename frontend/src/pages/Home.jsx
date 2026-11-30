@@ -1,6 +1,7 @@
 import { Link, useOutletContext } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Alert from '@mui/material/Alert';
 import NoteAddOutlinedIcon from '@mui/icons-material/NoteAddOutlined';
 import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
@@ -23,13 +24,13 @@ const saludo = () => {
 
 function Home() {
   const { totales } = resumen;
-  const { usuario } = useOutletContext();
+  const { usuario, anioLectivo } = useOutletContext();
   const nombre = usuario.nombreCompleto.split(' ')[0];
 
   return (
     <>
       <PageIntro
-        antetitulo={`RESUMEN DEL AÑO LECTIVO ${resumen.anio}`}
+        antetitulo={`AÑO LECTIVO SELECCIONADO: ${anioLectivo || 'Cargando...'}`}
         titulo={`${saludo()}, ${nombre}`}
         descripcion="Consulte el estado actual de las matrículas del centro educativo."
         acciones={
@@ -38,6 +39,12 @@ function Home() {
           </Button>
         }
       />
+
+      <Alert severity="info" sx={{ mb: 2.25 }}>
+        Las estadísticas y los gráficos de esta pantalla son datos de
+        ejemplo del diseño. Todavía no representan las matrículas reales
+        del año lectivo seleccionado.
+      </Alert>
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, gap: 2, mb: 2.25 }}>
         <StatCard

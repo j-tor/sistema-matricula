@@ -1,12 +1,8 @@
 import { BadRequestException, Injectable, PipeTransform } from "@nestjs/common";
-import { PrismaService } from "../../database/prisma.service";
-import { obtenerAnioActual, validarAnioLectivo } from "./anio-lectivo.regla";
 
 @Injectable()
-export class AnioLectivoPipe implements PipeTransform<unknown, Promise<number>> {
-  constructor(private readonly prisma: PrismaService) {}
-
-  async transform(valor: unknown): Promise<number> {
+export class AnioLectivoPipe implements PipeTransform<unknown, number> {
+  transform(valor: unknown): number {
     const anio =
       typeof valor === "string" && valor.trim() !== "" ? Number(valor) : valor;
 
@@ -20,6 +16,6 @@ export class AnioLectivoPipe implements PipeTransform<unknown, Promise<number>> 
       );
     }
 
-    return validarAnioLectivo(anio, await obtenerAnioActual(this.prisma));
+    return anio;
   }
 }
