@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useOutletContext } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Alert from "@mui/material/Alert";
@@ -15,11 +15,17 @@ export default function AppLayout() {
   const [aniosLectivos, setAniosLectivos] = useState([]);
   const [anioLectivo, setAnioLectivo] = useState("");
   const [errorAnios, setErrorAnios] = useState("");
+  const anioPredeterminadoAnterior = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
+    let consultando = false;
 
     async function cargarAnios() {
+      if (consultando || controller.signal.aborted) return;
+
+      consultando = true;
+
       try {
         const [respuestaActual, respuestaAnios] = await Promise.all([
           api.get("/anios-lectivos/actual", {
@@ -38,9 +44,8 @@ export default function AppLayout() {
         }
 
         const disponibles = [
-          ...new Set([
-            anioActual,
-            ...registros
+          ...new Set(
+            registros
               .filter(
                 (registro) =>
                   registro.activo === true &&
@@ -48,22 +53,59 @@ export default function AppLayout() {
                   registro.anio <= anioActual,
               )
               .map((registro) => registro.anio),
-          ]),
+          ),
         ].sort((a, b) => b - a);
 
         if (controller.signal.aborted) return;
+
+        const predeterminado = disponibles[0] ?? "";
+        const predeterminadoAnterior = anioPredeterminadoAnterior.current;
+
         setAniosLectivos(disponibles);
-        setAnioLectivo(anioActual);
-        setErrorAnios("");
+
+        setAnioLectivo((seleccionado) => {
+          const anioSeleccionado = Number(seleccionado);
+          if (
+            seleccionado === "" ||
+            !disponibles.includes(anioSeleccionado) ||
+            anioSeleccionado === predeterminadoAnterior
+          ) {
+            return predeterminado;
+          }
+
+          return anioSeleccionado;
+        });
+
+        anioPredeterminadoAnterior.current = predeterminado;
+
+        setErrorAnios(
+          disponibles.length === 0 ? "No hay años lectivos disponibles." : "",
+        );
       } catch (error) {
         if (!controller.signal.aborted) {
           setErrorAnios("No se pudieron cargar los años lectivos.");
         }
+      } finally {
+        consultando = false;
       }
     }
 
-    cargarAnios();
-    return () => controller.abort();
+    void cargarAnios();
+
+    const intervalo = setInterval(cargarAnios, 60000);
+    function alVolver() {
+      if (document.visibilityState === "visible") {
+        void cargarAnios();
+      }
+    }
+
+    document.addEventListener("visibilitychange", alVolver);
+
+    return () => {
+      controller.abort();
+      clearInterval(intervalo);
+      document.removeEventListener("visibilitychange", alVolver);
+    };
   }, []);
 
   return (
@@ -83,7 +125,13 @@ export default function AppLayout() {
       >
         <Topbar
           titulo={opcionActual?.label ?? ""}
-          usuario={{ nombre: usuario.nombreCompleto, rol: usuario.rol === "SUPERADMIN" ? "Superadministrador" : "Matriculador" }}
+          usuario={{
+            nombre: usuario.nombreCompleto,
+            rol:
+              usuario.rol === "SUPERADMIN"
+                ? "Superadministrador"
+                : "Matriculador",
+          }}
           aniosLectivos={aniosLectivos}
           anioLectivo={anioLectivo}
           onAnioChange={setAnioLectivo}
