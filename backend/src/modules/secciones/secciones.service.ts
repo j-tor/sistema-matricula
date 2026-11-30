@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { NivelEducativo, Prisma } from "@prisma/client";
+import { EstadoMatricula, NivelEducativo, Prisma } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
 import { obtenerAnioActual, validarAnioLectivo } from "../anios-lectivos/anio-lectivo.regla";
 
@@ -12,10 +12,15 @@ import { obtenerAnioActual, validarAnioLectivo } from "../anios-lectivos/anio-le
 export class SeccionesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  listar() {
-    return this.prisma.seccion.findMany({
+  async listar() {
+    const secciones = await this.prisma.seccion.findMany({
       orderBy: [{ anio: "desc" }, { idCurso: "asc" }, { numero: "asc" }, { idSeccion: "asc" }],
+      include: { _count: { select: { matriculas: { where: { estado: EstadoMatricula.VIGENTE } } } } },
     });
+    return secciones.map(({ _count, ...seccion }) => ({
+      ...seccion,
+      totalEstudiantes: _count.matriculas,
+    }));
   }
 
   async crear(body: unknown, idUsuario: number) {
@@ -53,6 +58,52 @@ export class SeccionesService {
         if (error.code === "P2003") {
           throw new ConflictException("El curso o bachillerato dejó de estar disponible");
         }
+      }
+      throw error;
+    }
+  }
+
+  /** Edita el número o el bachillerato de una sección, o cambia su estado (activa o desactivada). */
+  async actualizar(idSeccion: number, body: unknown, idUsuario: number) {
+    this.enteroPositivo(idSeccion, "id", 2147483647);
+    const cambios = this.validarCambios(body);
+
+    try {
+      return await this.prisma.conAuditoria(idUsuario, async (tx) => {
+        // Bloquea la fila para que no entre una matrícula mientras se revisan las reglas
+        await tx.$queryRaw`SELECT id_seccion FROM matricula.seccion WHERE id_seccion = ${idSeccion} FOR UPDATE`;
+        const seccion = await tx.seccion.findUnique({
+          where: { idSeccion },
+          include: { curso: true, _count: { select: { matriculas: true } } },
+        });
+        if (!seccion) throw new NotFoundException("La sección no existe");
+
+        const { idBachillerato } = cambios;
+        if (idBachillerato !== undefined && idBachillerato !== seccion.idBachillerato) {
+          if (seccion._count.matriculas > 0) {
+            throw new ConflictException(
+              "No se puede cambiar el bachillerato de una sección que ya tiene matrículas",
+            );
+          }
+          if (seccion.curso.nivel !== NivelEducativo.MEDIA) {
+            throw new BadRequestException("El bachillerato solo aplica a cursos de nivel MEDIA");
+          }
+          if (idBachillerato === null) {
+            throw new BadRequestException("El bachillerato es obligatorio en cursos de nivel MEDIA");
+          }
+          const bachillerato = await tx.bachillerato.findUnique({ where: { idBachillerato } });
+          if (!bachillerato) throw new NotFoundException("El bachillerato no existe");
+        }
+
+        if (cambios.activo === true && !seccion.curso.activo) {
+          throw new ConflictException("Active primero el curso para reactivar sus secciones");
+        }
+
+        return tx.seccion.update({ where: { idSeccion }, data: cambios });
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        throw new ConflictException("Ya existe una sección para este curso, año, número y bachillerato");
       }
       throw error;
     }
@@ -101,6 +152,35 @@ export class SeccionesService {
         ? null
         : this.enteroPositivo(datos.idBachillerato, "idBachillerato", 2147483647),
     };
+  }
+
+  private validarCambios(body: unknown) {
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      throw new BadRequestException("Debe enviar un objeto con los datos de la sección");
+    }
+    const datos = body as Record<string, unknown>;
+    const permitidos = ["numero", "idBachillerato", "activo"];
+    for (const campo of Object.keys(datos)) {
+      if (!permitidos.includes(campo)) throw new BadRequestException(`Campo no permitido: ${campo}`);
+    }
+
+    const cambios: { numero?: number; idBachillerato?: number | null; activo?: boolean } = {};
+    if (datos.numero !== undefined) cambios.numero = this.enteroPositivo(datos.numero, "numero", 32767);
+    if (datos.idBachillerato !== undefined) {
+      cambios.idBachillerato = datos.idBachillerato === null
+        ? null
+        : this.enteroPositivo(datos.idBachillerato, "idBachillerato", 2147483647);
+    }
+    if (datos.activo !== undefined) {
+      if (typeof datos.activo !== "boolean") {
+        throw new BadRequestException("El estado activo debe ser verdadero o falso");
+      }
+      cambios.activo = datos.activo;
+    }
+    if (Object.keys(cambios).length === 0) {
+      throw new BadRequestException("Debe proporcionar al menos un campo para actualizar");
+    }
+    return cambios;
   }
 
   private enteroPositivo(valor: unknown, campo: string, maximo: number): number {

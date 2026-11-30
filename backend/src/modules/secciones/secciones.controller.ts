@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post } from "@nestjs/common";
 import { ApiBody, ApiConflictResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { UsuarioActual, UsuarioSesion } from "../autenticacion/sesion.guard";
 import { SeccionesService } from "./secciones.service";
@@ -32,6 +32,29 @@ export class SeccionesController {
   })
   crear(@Body() body: unknown, @UsuarioActual() usuario: UsuarioSesion) {
     return this.secciones.crear(body, usuario.idUsuario);
+  }
+
+  @Patch(":id")
+  @ApiOperation({ summary: "Editar una sección, o activarla y desactivarla" })
+  @ApiConflictResponse({ description: "Sección repetida, con matrículas o de un curso desactivado" })
+  @ApiBody({
+    schema: {
+      type: "object",
+      additionalProperties: false,
+      minProperties: 1,
+      properties: {
+        numero: { type: "integer", minimum: 1, maximum: 32767, example: 2 },
+        idBachillerato: { type: "integer", minimum: 1, nullable: true },
+        activo: { type: "boolean", example: true },
+      },
+    },
+  })
+  actualizar(
+    @Param("id", ParseIntPipe) id: number,
+    @Body() body: unknown,
+    @UsuarioActual() usuario: UsuarioSesion,
+  ) {
+    return this.secciones.actualizar(id, body, usuario.idUsuario);
   }
 
   @Delete(":id")
