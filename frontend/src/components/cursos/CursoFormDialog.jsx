@@ -7,8 +7,10 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import MenuItem from '@mui/material/MenuItem';
+import Typography from '@mui/material/Typography';
 import Campo from '../ui/Campo';
 import { mensajeDeError } from '../../services/errores';
+import { antetituloSx, fuenteTitulos } from '../../theme/theme';
 import { GRADOS } from './grados';
 import { NIVELES } from './niveles';
 
@@ -62,6 +64,19 @@ export default function CursoFormDialog({ abierto, curso, existentes = [], onCer
       <Box component="form" noValidate onSubmit={handleSubmit}>
         <DialogTitle sx={{ fontWeight: 600 }}>{editando ? 'Editar curso' : 'Crear curso'}</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '8px !important' }}>
+          {/* El código lo asigna el sistema: es un dato informativo, no un campo para llenar */}
+          <Box aria-live="polite">
+            <Typography sx={antetituloSx}>Código del curso</Typography>
+            {codigo ? (
+              <Typography sx={{ fontFamily: fuenteTitulos, fontSize: 34, fontWeight: 700, color: 'primary.dark', lineHeight: 1.3 }}>
+                {codigo}
+              </Typography>
+            ) : (
+              <Typography sx={{ fontSize: 13, color: 'text.secondary', mt: 0.75 }}>
+                Se genera automáticamente al elegir el grado.
+              </Typography>
+            )}
+          </Box>
           {error && <Alert severity="error">{error}</Alert>}
           {editando ? (
             <Campo
@@ -80,13 +95,6 @@ export default function CursoFormDialog({ abierto, curso, existentes = [], onCer
               ))}
             </Campo>
           )}
-          <Campo
-            label="Código"
-            value={codigo ?? ''}
-            placeholder="Se genera automáticamente"
-            disabled
-            ayuda={editando ? 'El código no se puede modificar.' : 'El sistema lo asigna según el grado.'}
-          />
           <Campo label="Nivel" value={NIVELES[nivel] ?? ''} placeholder="Se asigna según el grado" disabled />
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5 }}>
