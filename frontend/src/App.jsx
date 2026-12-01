@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import AppLayout from "./layouts/AppLayout";
 import RequiereSesion from "./layouts/RequiereSesion";
@@ -7,7 +7,9 @@ import Login from "./pages/Login";
 import NuevaMatricula from "./pages/NuevaMatricula";
 import BuscarMatriculas from "./pages/BuscarMatriculas";
 import CursosSecciones from "./pages/CursosSecciones";
-import Reportes from "./pages/Reportes";
+import FichaMatricula from "./pages/FichaMatricula";
+import ReporteEstudiantes from "./pages/ReporteEstudiantes";
+import ReporteEncargados from "./pages/ReporteEncargados";
 
 function App() {
   return (
@@ -20,8 +22,11 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/nueva-matricula" element={<NuevaMatricula />} />
             <Route path="/buscar-matriculas" element={<BuscarMatriculas />} />
+            <Route path="/buscar-matriculas/:id" element={<FichaMatricula />} />
             <Route path="/cursos-secciones" element={<CursosSecciones />} />
-            <Route path="/reportes" element={<Reportes />} />
+            <Route path="/reportes" element={<Navigate to="/reportes/estudiantes" replace />} />
+            <Route path="/reportes/estudiantes" element={<ReporteEstudiantes />} />
+            <Route path="/reportes/encargados" element={<ReporteEncargados />} />
           </Route>
         </Route>
       </Routes>
