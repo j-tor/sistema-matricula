@@ -7,6 +7,7 @@ import Login from "./pages/Login";
 import NuevaMatricula from "./pages/NuevaMatricula";
 import BuscarMatriculas from "./pages/BuscarMatriculas";
 import CursosSecciones from "./pages/CursosSecciones";
+import FichaMatricula from "./pages/FichaMatricula";
 import Reportes from "./pages/Reportes";
 
 function App() {
@@ -20,6 +21,7 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/nueva-matricula" element={<NuevaMatricula />} />
             <Route path="/buscar-matriculas" element={<BuscarMatriculas />} />
+            <Route path="/buscar-matriculas/:id" element={<FichaMatricula />} />
             <Route path="/cursos-secciones" element={<CursosSecciones />} />
             <Route path="/reportes" element={<Reportes />} />
           </Route>

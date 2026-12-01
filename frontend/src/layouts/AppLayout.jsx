@@ -10,7 +10,10 @@ import api from "../services/api";
 export default function AppLayout() {
   const { pathname } = useLocation();
   const usuario = useOutletContext();
-  const opcionActual = menu.find((opcion) => opcion.path === pathname);
+  // Las pantallas internas (por ejemplo /reportes/encargados) conservan el título de su opción
+  const opcionActual = menu.find(
+    (opcion) => opcion.path === pathname || (opcion.path !== "/" && pathname.startsWith(`${opcion.path}/`)),
+  );
 
   const [aniosLectivos, setAniosLectivos] = useState([]);
   const [anioLectivo, setAnioLectivo] = useState("");
