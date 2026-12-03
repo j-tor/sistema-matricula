@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -13,6 +13,7 @@ export default function GestionResponsables() {
   const [consulta, setConsulta] = useState('');
   const [alumnos, setAlumnos] = useState([]);
   const [alumno, setAlumno] = useState('');
+  const [resultadosAbiertos, setResultadosAbiertos] = useState(false);
   const [vinculos, setVinculos] = useState([]);
   const [vinculo, setVinculo] = useState('');
   const [identidad, setIdentidad] = useState('');
@@ -37,17 +38,21 @@ export default function GestionResponsables() {
     setAlumno('');
     setVinculo('');
     setAlumnos([]);
+    setResultadosAbiertos(false);
     setVinculos([]);
     ejecutar(async () => {
       const { data } = await api.get('/alumnos/buscar', { params: { q: consulta } });
-      setAlumnos(data.filter((fila) => fila.activo));
-      if (!data.some((fila) => fila.activo)) setAviso({ severity: 'info', texto: 'No se encontraron estudiantes activos.' });
+      const activos = data.filter((fila) => fila.activo);
+      setAlumnos(activos);
+      setResultadosAbiertos(activos.length > 0);
+      if (!activos.length) setAviso({ severity: 'info', texto: 'No se encontraron estudiantes activos.' });
     });
   }
 
   function elegirAlumno(evento) {
     const id = evento.target.value;
     setAlumno(id);
+    setResultadosAbiertos(false);
     setVinculo('');
     setIdentidad('');
     setVinculos([]);
@@ -82,7 +87,20 @@ export default function GestionResponsables() {
           <Button type="submit" disabled={ocupado || consulta.trim().length < 2}>Buscar</Button>
         </Box>
         {alumnos.length > 0 && (
-          <Campo label="Estudiante" select value={alumno} onChange={elegirAlumno} disabled={ocupado}>
+          <Campo
+            label="Estudiante"
+            select
+            value={alumno}
+            onChange={elegirAlumno}
+            disabled={ocupado}
+            slotProps={{
+              select: {
+                open: resultadosAbiertos && !ocupado,
+                onOpen: () => setResultadosAbiertos(true),
+                onClose: () => setResultadosAbiertos(false),
+              },
+            }}
+          >
             {alumnos.map((fila) => (
               <MenuItem key={fila.idAlumno} value={fila.idAlumno}>{fila.nombreCompleto} · {fila.identidad}</MenuItem>
             ))}
