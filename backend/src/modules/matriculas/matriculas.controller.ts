@@ -54,6 +54,48 @@ export class MatriculasController {
     );
   }
 
+  @Patch(":id/retirar")
+  @ApiOperation({
+    summary: "Retirar a un estudiante de su sección",
+  })
+  @ApiBody({
+    schema: {
+      type: "object",
+      required: ["motivo"],
+      properties: {
+        motivo: {
+          type: "string",
+          minLength: 3,
+          maxLength: 200,
+          example: "Traslado a otro centro educativo",
+        },
+      },
+    },
+  })
+  @ApiOkResponse({
+    description: "Estudiante retirado correctamente.",
+  })
+  @ApiBadRequestResponse({
+    description: "El motivo del retiro no es válido.",
+  })
+  @ApiNotFoundResponse({
+    description: "La matrícula no existe.",
+  })
+  @ApiConflictResponse({
+    description: "La matrícula ya no está vigente.",
+  })
+  retirar(
+    @Param("id", ParseIntPipe) idMatricula: number,
+    @Body() body: unknown,
+    @UsuarioActual() usuario: UsuarioSesion,
+  ) {
+    return this.matriculasService.retirar(
+      idMatricula,
+      body,
+      usuario.idUsuario,
+    );
+  }
+
   @Get(":id/ficha")
   @ApiOperation({ summary: "Consultar una ficha individual de matrícula para impresión" })
   ficha(@Param("id", ParseIntPipe) idMatricula: number) {
