@@ -1,3 +1,4 @@
+import { TipoResponsable } from '@prisma/client';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../../database/prisma.service";
 
@@ -17,7 +18,7 @@ export class VinculosResponsablesService {
     });
   }
 
-  async corregirResponsable(idAlumno: number, idResponsable: number, identidad: unknown, idUsuario: number) {
+  async corregirResponsable(idAlumno: number, idResponsable: number, identidad: unknown, idUsuario: number, parentesco: unknown) {
     const dni = typeof identidad === "string"
       ? identidad.trim().replace(/^(\d{4})(\d{4})(\d{5})$/, "$1-$2-$3")
       : null;
@@ -25,12 +26,17 @@ export class VinculosResponsablesService {
       throw new BadRequestException("Indique la identidad del nuevo responsable.");
     }
 
+    const tipo = Object.values(TipoResponsable).find((valor) => valor === parentesco);
+    if (dni !== null && !tipo) {
+      throw new BadRequestException("Indique el parentesco del nuevo responsable.");
+    }
+
     await this.prisma.conAuditoria(idUsuario, async (tx) => {
       const where = { idAlumno_idResponsable: { idAlumno, idResponsable } };
       const vinculo = await tx.alumnoResponsable.findUnique({ where });
       if (!vinculo) throw new NotFoundException("El vínculo ya no existe.");
 
-      if (dni !== null) {
+      if (dni !== null && tipo) {
         const nuevo = await tx.responsable.findUnique({ where: { identidad: dni } });
         if (!nuevo?.activo) throw new NotFoundException("No se encontró un responsable activo con esa identidad.");
         if (nuevo.idResponsable === idResponsable) {
@@ -38,8 +44,8 @@ export class VinculosResponsablesService {
         }
         await tx.alumnoResponsable.upsert({
           where: { idAlumno_idResponsable: { idAlumno, idResponsable: nuevo.idResponsable } },
-          create: { idAlumno, idResponsable: nuevo.idResponsable, parentesco: vinculo.parentesco },
-          update: {},
+          create: { idAlumno, idResponsable: nuevo.idResponsable, parentesco: tipo },
+          update: { parentesco: tipo },
         });
       }
 

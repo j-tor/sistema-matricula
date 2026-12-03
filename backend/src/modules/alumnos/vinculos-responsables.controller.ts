@@ -19,8 +19,9 @@ export class VinculosResponsablesController {
     @Param("id", ParseIntPipe) idAlumno: number,
     @Param("responsable", ParseIntPipe) idResponsable: number,
     @Body("identidad") identidad: unknown,
+    @Body("parentesco") parentesco: unknown,
     @UsuarioActual() usuario: UsuarioSesion,
   ) {
-    return this.vinculos.corregirResponsable(idAlumno, idResponsable, identidad, usuario.idUsuario);
+    return this.vinculos.corregirResponsable(idAlumno, idResponsable, identidad, usuario.idUsuario, parentesco);
   }
 }

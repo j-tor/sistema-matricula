@@ -16,6 +16,7 @@ export default function GestionResponsables() {
   const [vinculos, setVinculos] = useState([]);
   const [vinculo, setVinculo] = useState('');
   const [identidad, setIdentidad] = useState('');
+  const [parentesco, setParentesco] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState(null);
 
@@ -63,6 +64,7 @@ export default function GestionResponsables() {
     ejecutar(async () => {
       const { data } = await api.patch(`/alumnos/${alumno}/responsables/${vinculo}`, {
         identidad: quitar ? null : identidad,
+        parentesco: quitar ? undefined : parentesco,
       });
       setVinculos(data);
       setVinculo('');
@@ -87,7 +89,11 @@ export default function GestionResponsables() {
           </Campo>
         )}
         {vinculos.length > 0 && (
-          <Campo label="Responsable actual" select value={vinculo} onChange={(e) => setVinculo(e.target.value)} disabled={ocupado}>
+          <Campo label="Responsable actual" select value={vinculo} onChange={(e) => {
+            setVinculo(e.target.value);
+            setIdentidad('');
+            setParentesco('');
+          }} disabled={ocupado}>
             {vinculos.map((fila) => (
               <MenuItem key={fila.idResponsable} value={fila.idResponsable}>
                 {fila.responsable.nombreCompleto} · {PARENTESCOS[fila.parentesco]}
@@ -99,8 +105,14 @@ export default function GestionResponsables() {
           <>
             <Typography variant="body2">El cambio se aplica únicamente al estudiante seleccionado.</Typography>
             <Campo label="Identidad del nuevo responsable registrado" value={identidad} onChange={(e) => setIdentidad(e.target.value)} disabled={ocupado} />
+            <Campo label="Parentesco del nuevo responsable" select value={parentesco}
+              onChange={(e) => setParentesco(e.target.value)} disabled={ocupado}>
+              {Object.entries(PARENTESCOS).map(([valor, etiqueta]) => (
+                <MenuItem key={valor} value={valor}>{etiqueta}</MenuItem>
+              ))}
+            </Campo>
             <Box sx={{ display: 'flex', gap: 1 }}>
-              <Button onClick={() => guardar(false)} disabled={ocupado || !identidad.trim()}>Cambiar responsable</Button>
+              <Button onClick={() => guardar(false)} disabled={ocupado || !identidad.trim() || !parentesco}>Cambiar responsable</Button>
               <Button color="error" onClick={() => guardar(true)} disabled={ocupado}>Quitar responsable</Button>
             </Box>
           </>
