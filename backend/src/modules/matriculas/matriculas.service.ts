@@ -13,6 +13,51 @@ import { validarEdicionFicha, validarNuevaMatricula } from "./validar-ficha";
 export class MatriculasService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async ficha(idMatricula: number) {
+    const ficha = await this.prisma.matricula.findUnique({
+      where: { idMatricula },
+      select: {
+        idMatricula: true,
+        anio: true,
+        fechaMatricula: true,
+        jornada: true,
+        seccion: { select: {
+          numero: true,
+          curso: { select: { codigo: true } },
+          bachillerato: { select: { nombre: true } },
+        } },
+        alumno: { select: {
+          idAlumno: true,
+          activo: true,
+          nombreCompleto: true,
+          identidad: true,
+          fechaNacimiento: true,
+          telefono: true,
+          direccion: true,
+          emergenciaNombre: true,
+          emergenciaTelefono: true,
+          responsables: {
+            orderBy: { idResponsable: "asc" },
+            select: { parentesco: true, responsable: { select: {
+              idResponsable: true,
+              nombreCompleto: true,
+              identidad: true,
+              celular: true,
+              ocupacion: true,
+              direccion: true,
+              departamento: true,
+              municipio: true,
+              aldeaColonia: true,
+            } } },
+          },
+        } },
+        salud: { select: { padeceEnfermedad: true, tomaMedicamento: true, tieneProblemaFisico: true } },
+      },
+    });
+    if (!ficha?.alumno.activo) throw new NotFoundException("No se encontró una ficha activa para esta matrícula.");
+    return ficha;
+  }
+
   async actualizarFicha(idMatricula: number, body: unknown, idUsuario: number) {
     const datos = validarEdicionFicha(idMatricula, body);
 

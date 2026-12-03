@@ -47,7 +47,7 @@ export default function ReporteEstudiantes() {
       id: 'acciones',
       titulo: 'Acciones',
       celda: (m) => (
-        <AccionesEstudiante nombre={m.nombre} onVer={() => navigate(`/buscar-matriculas/${m.idMatricula}`)} onAccion={pendiente} />
+        <AccionesEstudiante nombre={m.nombre} onVer={() => navigate(`/buscar-matriculas/${m.idMatricula}?ejemplo=1`)} onAccion={pendiente} />
       ),
     },
   ];
