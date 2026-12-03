@@ -7,7 +7,10 @@ const { ResponsablesService } = require('../dist/modules/responsables/responsabl
 test('busca un responsable por identidad exacta con o sin guiones', async () => {
   const responsable = { idResponsable: 10, identidad: '0801-1985-00456' };
   const servicio = new ResponsablesService({ responsable: {
-    findUnique: async ({ where }) => where.identidad === responsable.identidad ? responsable : null,
+    findUnique: async ({ where }) => {
+      assert.equal(where.activo, true);
+      return where.identidad === responsable.identidad ? responsable : null;
+    },
   } });
   assert.deepEqual(await servicio.buscar('0801198500456'), responsable);
   assert.deepEqual(await servicio.buscar('0801-1985-00456'), responsable);
@@ -54,6 +57,10 @@ test('dos hermanos quedan vinculados al mismo responsable sin duplicarlo ni sobr
   await servicio.crear({ ...ficha, idAlumno: 3, responsable: { ...responsable, celular: '9999-7777' } }, 5);
   assert.equal(responsables.size, 1);
   assert.equal(responsables.get(responsable.identidad).celular, '9999-8888');
+  responsables.get(responsable.identidad).activo = false;
+  await assert.rejects(servicio.crear({
+    ...ficha, idAlumno: 4, responsable: { idResponsable: 10, parentesco: 'PADRE' },
+  }, 5), (error) => error.getStatus() === 409);
   assert.deepEqual(vinculos, [1, 2, 3].map((idAlumno) => ({ idAlumno, idResponsable: 10, parentesco: 'PADRE' })));
   await assert.rejects(servicio.crear({
     ...ficha, idAlumno: 4, responsable: { idResponsable: 99, parentesco: 'PADRE' },

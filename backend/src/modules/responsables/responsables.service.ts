@@ -13,7 +13,7 @@ export class ResponsablesService {
     }
 
     const responsable = await this.prisma.responsable.findUnique({
-      where: { identidad },
+      where: { identidad, activo: true },
       select: { idResponsable: true, nombreCompleto: true, identidad: true, celular: true },
     });
     if (!responsable) throw new NotFoundException("No existe un responsable con esa identidad.");
