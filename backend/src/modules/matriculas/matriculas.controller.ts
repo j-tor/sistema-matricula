@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post } from "@nestjs/common";
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -19,6 +19,40 @@ import { MatriculasService } from "./matriculas.service";
 @Controller("api/matriculas")
 export class MatriculasController {
   constructor(private readonly matriculasService: MatriculasService) {}
+
+  @Get()
+  @ApiOperation({
+    summary: "Listar matrículas reales por año y estado",
+  })
+  listar(
+    @Query("anio") anio: unknown,
+    @Query("estado") estado: unknown,
+  ) {
+    return this.matriculasService.listar(anio, estado);
+  }
+
+  @Patch(":id/anular")
+  @ApiOperation({
+    summary: "Anular una matrícula registrada por error",
+  })
+  @ApiOkResponse({
+    description: "Matrícula anulada correctamente.",
+  })
+  @ApiNotFoundResponse({
+    description: "La matrícula no existe.",
+  })
+  @ApiConflictResponse({
+    description: "La matrícula ya no está vigente.",
+  })
+  anular(
+    @Param("id", ParseIntPipe) idMatricula: number,
+    @UsuarioActual() usuario: UsuarioSesion,
+  ) {
+    return this.matriculasService.anular(
+      idMatricula,
+      usuario.idUsuario,
+    );
+  }
 
   @Get(":id/ficha")
   @ApiOperation({ summary: "Consultar una ficha individual de matrícula para impresión" })
