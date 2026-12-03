@@ -9,10 +9,9 @@ import { SeccionesModule } from "./modules/secciones/secciones.module";
 import { MatriculasModule } from './modules/matriculas/matriculas.module';
 import { AlumnosModule } from "./modules/alumnos/alumnos.module";
 import { BachilleratosModule } from "./modules/bachilleratos/bachilleratos.module";
-import { ResponsablesModule } from "./modules/responsables/responsables.module";
 
 @Module({
-  imports: [DatabaseModule, HealthModule, AniosLectivosModule, CursosModule, AutenticacionModule, SeccionesModule, MatriculasModule, AlumnosModule, BachilleratosModule, ResponsablesModule],
+  imports: [DatabaseModule, HealthModule, AniosLectivosModule, CursosModule, AutenticacionModule, SeccionesModule, MatriculasModule, AlumnosModule, BachilleratosModule],
   controllers: [AppController],
 })
 export class AppModule {}
