@@ -8,7 +8,7 @@ import EstadoChip from '../components/listados/EstadoChip';
 import FiltroLista from '../components/listados/FiltroLista';
 import TablaDatos from '../components/listados/TablaDatos';
 import usePendiente from '../components/listados/usePendiente';
-import { opcionesDe } from '../components/listados/etiquetas';
+import { ESTADOS, opcionesDe } from '../components/listados/etiquetas';
 import PestanasReportes from '../components/reportes/PestanasReportes';
 import BotonesExportar from '../components/reportes/BotonesExportar';
 import ListadoImpresion from '../components/reportes/ListadoImpresion';
@@ -37,13 +37,14 @@ export default function ReporteEstudiantes() {
     ? `${filtro.curso}${filtro.seccion === '' ? '' : `-${filtro.seccion}`}`
     : 'Todos los cursos';
 
+  const detalle = ['Datos de ejemplo', filtro.anio, titulo, filtro.bachillerato].filter(Boolean).join(' · ');
   const columnas = [
-    { id: 'numero', titulo: 'N.º', celda: (_, i) => String(i + 1).padStart(2, '0') },
-    { id: 'nombre', titulo: 'Nombre completo', celda: (m) => <b>{m.nombre}</b> },
-    { id: 'identidad', titulo: 'Identidad', celda: (m) => m.identidad },
-    { id: 'seccion', titulo: 'Curso-Sección', celda: (m) => `${m.curso}-${m.seccion}` },
-    { id: 'edad', titulo: 'Edad', celda: (m) => m.edad },
-    { id: 'estado', titulo: 'Estado', celda: (m) => <EstadoChip estado={m.estado} /> },
+    { id: 'numero', titulo: 'N.º', valor: (_, i) => String(i + 1).padStart(2, '0') },
+    { id: 'nombre', titulo: 'Nombre completo', valor: (m) => m.nombre, celda: (m) => <b>{m.nombre}</b> },
+    { id: 'identidad', titulo: 'Identidad', valor: (m) => m.identidad },
+    { id: 'seccion', titulo: 'Curso-Sección', valor: (m) => `${m.curso}-${m.seccion}` },
+    { id: 'edad', titulo: 'Edad', valor: (m) => m.edad },
+    { id: 'estado', titulo: 'Estado', valor: (m) => ESTADOS[m.estado], celda: (m) => <EstadoChip estado={m.estado} /> },
     {
       id: 'acciones',
       titulo: 'Acciones',
@@ -59,7 +60,7 @@ export default function ReporteEstudiantes() {
       <PageIntro
         titulo="Listado de estudiantes"
         descripcion="Genere y exporte listados de matrícula."
-        acciones={<BotonesExportar onAccion={(accion) => accion === 'Imprimir listado' ? window.print() : pendiente(accion)} />}
+        acciones={<BotonesExportar titulo="Listado de estudiantes" columnas={columnas} filas={estudiantes} detalle={detalle} />}
       />
       <AvisoEjemplo />
 

@@ -9,6 +9,7 @@ import TablaDatos from '../components/listados/TablaDatos';
 import { opcionesDe, PARENTESCOS } from '../components/listados/etiquetas';
 import PestanasReportes from '../components/reportes/PestanasReportes';
 import BotonesExportar from '../components/reportes/BotonesExportar';
+import ListadoImpresion from '../components/reportes/ListadoImpresion';
 
 const inicial = { departamento: '', municipio: '', comunidad: '', parentesco: '' };
 
@@ -40,18 +41,23 @@ export default function ReporteEncargados() {
     (!filtro.parentesco || e.estudiantes.some(({ parentesco }) => parentesco === filtro.parentesco))
   );
 
+  const titulo = 'Padres o encargados';
+  const lugares = [filtro.departamento, filtro.municipio, filtro.comunidad].filter(Boolean);
+  const detalle = [...lugares, PARENTESCOS[filtro.parentesco]].filter(Boolean).join(' · ') || 'Todos los lugares y parentescos';
+
   const columnas = [
-    { id: 'nombre', titulo: 'Nombre completo', celda: (e) => <b>{e.nombre}</b> },
-    { id: 'parentesco', titulo: 'Parentesco', celda: (e) => Array.from(new Set(e.estudiantes.map(({ parentesco }) => PARENTESCOS[parentesco]))).join(", ") },
-    { id: 'telefono', titulo: 'Teléfono', celda: (e) => <Box sx={{ whiteSpace: 'nowrap' }}>{e.telefono || '—'}</Box> },
+    { id: 'nombre', titulo: 'Nombre completo', valor: (e) => e.nombre, celda: (e) => <b>{e.nombre}</b> },
+    { id: 'parentesco', titulo: 'Parentesco', valor: (e) => Array.from(new Set(e.estudiantes.map(({ parentesco }) => PARENTESCOS[parentesco]))).join(", ") },
+    { id: 'telefono', titulo: 'Teléfono', valor: (e) => e.telefono || '—', celda: (e) => <Box sx={{ whiteSpace: 'nowrap' }}>{e.telefono || '—'}</Box> },
     {
       id: 'procedencia',
       titulo: 'Procedencia',
-      celda: (e) => [e.comunidad, e.municipio, e.departamento].filter(Boolean).join(', ') || '—',
+      valor: (e) => [e.comunidad, e.municipio, e.departamento].filter(Boolean).join(', ') || '—',
     },
     {
       id: 'estudiantes',
       titulo: 'Estudiante(s) vinculado(s)',
+      valor: (e) => e.estudiantes.map(({ nombre }) => nombre).join(', '),
       celda: (e) => e.estudiantes.map(({ id, nombre }) => <Box key={id}>{nombre}</Box>),
     },
   ];
@@ -60,9 +66,9 @@ export default function ReporteEncargados() {
     <>
       <PestanasReportes />
       <PageIntro
-        titulo="Padres o encargados"
+        titulo={titulo}
         descripcion="Consulte los responsables vinculados a cada estudiante."
-        acciones={<BotonesExportar exportacionesPendientes impresionPendiente />}
+        acciones={<BotonesExportar titulo={titulo} columnas={columnas} filas={encargados} detalle={detalle} />}
       />
       {estado === 'error' && <Alert severity="error">No se pudo cargar el listado de responsables.</Alert>}
       {estado === 'cargando' && <Alert severity="info">Cargando responsables…</Alert>}
@@ -108,6 +114,8 @@ export default function ReporteEncargados() {
           vacio={estado === 'listo' ? 'No hay padres o encargados con esos filtros.' : 'Listado no disponible.'}
         />
       </Tarjeta>
+      <ListadoImpresion titulo={titulo} columnas={columnas} filas={encargados} detalle={detalle}
+        clave={(fila) => fila.id} total="Total de padres o encargados" />
     </>
   );
 }
