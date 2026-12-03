@@ -14,6 +14,7 @@ import PageIntro from '../components/layout/PageIntro';
 import Campo from '../components/ui/Campo';
 import Tarjeta, { TarjetaEncabezado } from '../components/ui/Tarjeta';
 import AvisoEjemplo from '../components/listados/AvisoEjemplo';
+import GestionArchivo from '../components/matricula/GestionArchivo';
 import EstadoChip from '../components/listados/EstadoChip';
 import FiltroLista from '../components/listados/FiltroLista';
 import TablaDatos from '../components/listados/TablaDatos';
@@ -98,6 +99,7 @@ export default function BuscarMatriculas() {
     <>
       <PageIntro titulo="Buscar matrículas" descripcion="Consulte expedientes e historial de estudiantes." />
       <AvisoEjemplo />
+      <GestionArchivo />
 
       <Tarjeta sx={{ px: 2.25, py: 2, mb: 2.25 }}>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '3fr 1fr 1fr' }, gap: 1.5, alignItems: 'end' }}>
