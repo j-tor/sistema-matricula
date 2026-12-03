@@ -11,6 +11,7 @@ import usePendiente from '../components/listados/usePendiente';
 import { opcionesDe } from '../components/listados/etiquetas';
 import PestanasReportes from '../components/reportes/PestanasReportes';
 import BotonesExportar from '../components/reportes/BotonesExportar';
+import ListadoImpresion from '../components/reportes/ListadoImpresion';
 import AccionesEstudiante from '../components/reportes/AccionesEstudiante';
 // DATOS DE EJEMPLO: reemplazar por el listado del backend
 import { matriculasEjemplo } from '../mocks/listados';
@@ -58,7 +59,7 @@ export default function ReporteEstudiantes() {
       <PageIntro
         titulo="Listado de estudiantes"
         descripcion="Genere y exporte listados de matrícula."
-        acciones={<BotonesExportar onAccion={pendiente} />}
+        acciones={<BotonesExportar onAccion={(accion) => accion === 'Imprimir listado' ? window.print() : pendiente(accion)} />}
       />
       <AvisoEjemplo />
 
@@ -94,6 +95,17 @@ export default function ReporteEstudiantes() {
           vacio="No hay estudiantes con esos filtros."
         />
       </Tarjeta>
+      <ListadoImpresion
+        titulo="Listado de estudiantes"
+        anio={filtro.anio}
+        curso={filtro.curso}
+        seccion={filtro.seccion}
+        columnas={columnas.filter(({ id }) => id !== 'acciones')}
+        filas={estudiantes}
+        clave={(fila) => fila.idMatricula}
+        total="Total de estudiantes"
+        ejemplo
+      />
       {avisoPendiente}
     </>
   );
