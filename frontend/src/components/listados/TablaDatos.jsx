@@ -11,7 +11,7 @@ import Typography from '@mui/material/Typography';
 
 /**
  * Tabla de resultados con total y páginas.
- * - columnas: [{ id, titulo, celda: (fila, posicion) => contenido }]
+ * - columnas: [{ id, titulo, valor o celda: (fila, posicion) => contenido }]
  * - clave: (fila) => identificador único
  * - alElegir / elegida: permiten marcar una fila
  * - total: texto del pie (por ejemplo "Total de estudiantes")
@@ -51,7 +51,7 @@ export default function TablaDatos({ columnas, filas, clave, alElegir, elegida, 
               >
                 {columnas.map((c) => (
                   <TableCell key={c.id} sx={{ fontSize: 13, py: 1.25 }}>
-                    {c.celda(fila, paginaActual * porPagina + i)}
+                    {(c.celda ?? c.valor)(fila, paginaActual * porPagina + i)}
                   </TableCell>
                 ))}
               </TableRow>

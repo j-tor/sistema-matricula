@@ -2,10 +2,10 @@
 import EncabezadoImpresion from './EncabezadoImpresion';
 import './impresion-listados.css';
 
-export default function ListadoImpresion({ titulo, anio, curso, seccion, columnas, filas, clave, total, ejemplo }) {
+export default function ListadoImpresion({ titulo, anio, curso, seccion, detalle, columnas, filas, clave, total, ejemplo }) {
   return createPortal(
     <article className="listado-impresion" aria-label={titulo}>
-      <EncabezadoImpresion titulo={titulo} anio={anio} curso={curso} seccion={seccion} />
+      <EncabezadoImpresion titulo={titulo} anio={anio} curso={curso} seccion={seccion} detalle={detalle} />
       {ejemplo && <p>Datos de ejemplo</p>}
       <table>
         <thead>
@@ -14,7 +14,7 @@ export default function ListadoImpresion({ titulo, anio, curso, seccion, columna
         <tbody>
           {filas.map((fila, indice) => (
             <tr key={clave(fila)}>
-              {columnas.map(({ id, celda }) => <td key={id}>{celda(fila, indice)}</td>)}
+              {columnas.map(({ id, celda, valor }) => <td key={id}>{(celda ?? valor)(fila, indice)}</td>)}
             </tr>
           ))}
         </tbody>
