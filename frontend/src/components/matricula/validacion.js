@@ -336,6 +336,10 @@ export const validarFicha = (
   validarLongitudes(emergencia, errores.emergencia, LONGITUDES.emergencia);
   validarLongitudes(matricula, errores.matricula, LONGITUDES.matricula);
   validarLongitudes(responsable, errores.responsable, LONGITUDES.responsable);
+  if (responsable.idResponsable) {
+    const { parentesco } = errores.responsable;
+    errores.responsable = parentesco ? { parentesco } : {};
+  }
 
   return errores;
 };

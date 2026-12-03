@@ -213,9 +213,9 @@ export default function NuevaMatricula() {
       emergencia: {
         ...emergencia,
       },
-      responsable: {
-        ...responsable,
-      },
+      responsable: responsable.idResponsable
+        ? { idResponsable: responsable.idResponsable, parentesco: responsable.parentesco }
+        : responsable,
       salud: {
         ...salud,
       },
@@ -307,7 +307,7 @@ export default function NuevaMatricula() {
         <DatosEmergencia emergencia={emergencia} errores={errores.emergencia} onCambiar={setEmergencia} />
       </>
     ),
-    responsable: <DatosResponsable responsable={responsable} errores={errores.responsable} onCambiar={setResponsable} />,
+    responsable: <DatosResponsable responsable={responsable} errores={errores.responsable} onCambiar={setResponsable} permitirBusqueda />,
     matricula: (
       <DatosMatricula
         matricula={matricula}

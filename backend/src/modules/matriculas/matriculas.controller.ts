@@ -78,7 +78,11 @@ export class MatriculasController {
         idAlumno: { type: "integer", minimum: 1, description: "ID devuelto por GET /api/alumnos/buscar." },
         alumno: { type: "object" },
         emergencia: { type: "object" },
-        responsable: { type: "object" },
+        responsable: {
+          type: "object",
+          description: "Envíe los datos completos del responsable nuevo, o únicamente idResponsable y parentesco para vincular uno registrado.",
+          example: { idResponsable: 4, parentesco: "PADRE" },
+        },
         salud: { type: "object" },
         matricula: { type: "object" },
       },

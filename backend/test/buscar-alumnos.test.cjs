@@ -41,7 +41,7 @@ test('la matrícula enlaza al alumno encontrado y evita modificarlo o duplicarlo
       filtro = where;
       return where.idAlumno === alumno.idAlumno || where.identidad === alumno.identidad ? alumno : null;
     } },
-    responsable: { findUnique: async () => null, create: async () => ({ idResponsable: 2 }) },
+    responsable: { findUnique: async () => ({ idResponsable: 2 }) },
     alumnoResponsable: { upsert: async ({ create }) => assert.equal(create.idAlumno, alumno.idAlumno) },
     matricula: {
       findFirst: async () => duplicada,
