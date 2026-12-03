@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import PageIntro from '../components/layout/PageIntro';
 import DatosAlumno, { alumnoVacio } from '../components/matricula/DatosAlumno';
 import DatosSalud, { saludVacia } from '../components/matricula/DatosSalud';
@@ -43,6 +44,7 @@ export default function NuevaMatricula() {
   const formulario = useRef(null);
   const [guardando, setGuardando] = useState(false);
   const [guardada, setGuardada] = useState(false);
+  const [fichaGuardada, setFichaGuardada] = useState(null);
   const [errorGuardado, setErrorGuardado] = useState('');
   const envioEnCurso = useRef(false);
 
@@ -241,6 +243,7 @@ export default function NuevaMatricula() {
         throw new Error('El servidor no confirmó el registro.');
       }
 
+      setFichaGuardada(respuesta.data);
       setGuardada(true);
       setErrorGuardado('');
     } catch (error) {
@@ -384,7 +387,12 @@ export default function NuevaMatricula() {
           </Alert>
         )}
         {guardada && (
-          <Alert severity="success">
+          <Alert severity="success" action={fichaGuardada?.idMatricula && (
+            <Button color="inherit" component={Link}
+              to={`/buscar-matriculas/${fichaGuardada.idMatricula}?responsable=${fichaGuardada.idResponsable}`}>
+              Ver ficha para imprimir
+            </Button>
+          )}>
             Matrícula registrada correctamente
           </Alert>
         )}

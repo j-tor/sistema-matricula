@@ -83,7 +83,7 @@ export default function BuscarMatriculas() {
       titulo: 'Acciones',
       celda: (m) => (
         <Box sx={{ display: 'flex', whiteSpace: 'nowrap' }}>
-          <Button size="small" startIcon={<VisibilityOutlinedIcon />} onClick={() => navigate(`/buscar-matriculas/${m.idMatricula}`)}>
+          <Button size="small" startIcon={<VisibilityOutlinedIcon />} onClick={() => navigate(`/buscar-matriculas/${m.idMatricula}?ejemplo=1`)}>
             Ver ficha
           </Button>
           <Tooltip title="Editar">

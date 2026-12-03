@@ -1,4 +1,4 @@
-import { Body, Controller, Param, ParseIntPipe, Patch, Post } from "@nestjs/common";
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -19,6 +19,12 @@ import { MatriculasService } from "./matriculas.service";
 @Controller("api/matriculas")
 export class MatriculasController {
   constructor(private readonly matriculasService: MatriculasService) {}
+
+  @Get(":id/ficha")
+  @ApiOperation({ summary: "Consultar una ficha individual de matrícula para impresión" })
+  ficha(@Param("id", ParseIntPipe) idMatricula: number) {
+    return this.matriculasService.ficha(idMatricula);
+  }
 
   @Patch(":id/ficha")
   @ApiOperation({ summary: "Corregir los datos del alumno y su responsable en la misma operación" })
