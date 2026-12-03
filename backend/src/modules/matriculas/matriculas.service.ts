@@ -170,6 +170,10 @@ export class MatriculasService {
           where: datos.alumno ? { identidad: datos.alumno.identidad } : { idAlumno: datos.idAlumno },
         });
 
+        if (alumnoExistente?.activo === false) {
+          throw new ConflictException("La ficha está archivada. Restáurela antes de matricular al estudiante.");
+        }
+
         if (alumnoExistente) {
           const duplicada = await tx.matricula.findFirst({
             where: {
