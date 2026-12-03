@@ -47,20 +47,20 @@ export class AlumnosService {
     });
   }
 
-  async cambiarArchivo(idAlumno: number, archivado: unknown) {
+  async cambiarArchivo(idAlumno: number, archivado: unknown, idUsuario: number) {
     if (typeof archivado !== "boolean") {
       throw new BadRequestException("Indique si la ficha se debe archivar.");
     }
-    const { count } = await this.prisma.alumno.updateMany({
+    const { count } = await this.prisma.conAuditoria(idUsuario, (tx) => tx.alumno.updateMany({
       where: { idAlumno },
       data: { activo: !archivado },
-    });
+    }));
     if (!count) throw new NotFoundException("La ficha no existe.");
     return { idAlumno, activo: !archivado };
   }
 
-  async borrar(idAlumno: number) {
-    return this.prisma.$transaction(async (tx) => {
+  async borrar(idAlumno: number, idUsuario: number) {
+    return this.prisma.conAuditoria(idUsuario, async (tx) => {
       const [alumno] = await tx.$queryRaw<{ id_alumno: number }[]>`
         SELECT id_alumno FROM matricula.alumno WHERE id_alumno = ${idAlumno} FOR UPDATE
       `;

@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from "@nestjs/swagger";
+import { UsuarioActual, UsuarioSesion } from "../autenticacion/sesion.guard";
 import { AlumnosService } from "./alumnos.service";
 
 @ApiTags("Alumnos")
@@ -16,12 +17,16 @@ export class AlumnosController {
   }
 
   @Patch(":id/archivo")
-  cambiarArchivo(@Param("id", ParseIntPipe) id: number, @Body("archivado") archivado: unknown) {
-    return this.alumnos.cambiarArchivo(id, archivado);
+  cambiarArchivo(
+    @Param("id", ParseIntPipe) id: number,
+    @Body("archivado") archivado: unknown,
+    @UsuarioActual() usuario: UsuarioSesion,
+  ) {
+    return this.alumnos.cambiarArchivo(id, archivado, usuario.idUsuario);
   }
 
   @Delete(":id")
-  borrar(@Param("id", ParseIntPipe) id: number) {
-    return this.alumnos.borrar(id);
+  borrar(@Param("id", ParseIntPipe) id: number, @UsuarioActual() usuario: UsuarioSesion) {
+    return this.alumnos.borrar(id, usuario.idUsuario);
   }
 }
