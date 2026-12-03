@@ -58,6 +58,7 @@ export class MatriculasService {
       orderBy: { idMatricula: "desc" },
       select: {
         idMatricula: true,
+        idSeccion: true,
         anio: true,
         estado: true,
         alumno: {
@@ -126,6 +127,7 @@ export class MatriculasService {
 
       return {
         idMatricula: matricula.idMatricula,
+        idSeccion: matricula.idSeccion,
         nombre: matricula.alumno.nombreCompleto,
         identidad: matricula.alumno.identidad,
         curso: matricula.seccion.curso.codigo,
@@ -272,6 +274,172 @@ export class MatriculasService {
         };
       },
     );
+  }
+
+  async cambiarSeccion(
+    idMatricula: number,
+    body: unknown,
+    idUsuario: number,
+  ) {
+    if (!Number.isSafeInteger(idMatricula) || idMatricula <= 0) {
+      throw new BadRequestException(
+        "El identificador de matrícula no es válido.",
+      );
+    }
+
+    if (
+      body === null ||
+      typeof body !== "object" ||
+      Array.isArray(body)
+    ) {
+      throw new BadRequestException(
+        "Debe proporcionar la sección de destino.",
+      );
+    }
+
+    const datos = body as Record<string, unknown>;
+
+    if (
+      Object.keys(datos).length !== 1 ||
+      !Object.prototype.hasOwnProperty.call(
+        datos,
+        "idSeccionDestino",
+      )
+    ) {
+      throw new BadRequestException(
+        "Solo debe enviar idSeccionDestino.",
+      );
+    }
+
+    const idSeccionDestino = datos.idSeccionDestino;
+
+    if (
+      typeof idSeccionDestino !== "number" ||
+      !Number.isInteger(idSeccionDestino) ||
+      idSeccionDestino <= 0 ||
+      idSeccionDestino > 2147483647
+    ) {
+      throw new BadRequestException(
+        "Debe seleccionar una sección de destino válida.",
+      );
+    }
+
+    return this.prisma.conAuditoria(idUsuario, async (tx) => {
+      const matricula = await tx.matricula.findUnique({
+        where: { idMatricula },
+        select: {
+          idMatricula: true,
+          idSeccion: true,
+          anio: true,
+          estado: true,
+          seccion: {
+            select: {
+              idCurso: true,
+              idBachillerato: true,
+            },
+          },
+        },
+      });
+
+      if (!matricula) {
+        throw new NotFoundException(
+          "La matrícula no existe.",
+        );
+      }
+
+      if (matricula.estado !== EstadoMatricula.VIGENTE) {
+        throw new ConflictException(
+          "Solo se puede cambiar de sección una matrícula vigente.",
+        );
+      }
+
+      if (matricula.idSeccion === idSeccionDestino) {
+        throw new BadRequestException(
+          "Debe seleccionar una sección diferente de la actual.",
+        );
+      }
+
+      await tx.$queryRaw`
+        SELECT id_seccion
+        FROM matricula.seccion
+        WHERE id_seccion = ${idSeccionDestino}
+        FOR UPDATE
+      `;
+
+      const destino = await tx.seccion.findUnique({
+        where: {
+          idSeccion: idSeccionDestino,
+        },
+        include: {
+          curso: true,
+          bachillerato: true,
+        },
+      });
+
+      if (!destino) {
+        throw new NotFoundException(
+          "La sección de destino no existe.",
+        );
+      }
+
+      if (destino.anio !== matricula.anio) {
+        throw new BadRequestException(
+          "El cambio debe realizarse dentro del mismo año lectivo.",
+        );
+      }
+
+      if (destino.idCurso !== matricula.seccion.idCurso) {
+        throw new BadRequestException(
+          "La nueva sección debe pertenecer al mismo curso.",
+        );
+      }
+
+      if (
+        destino.idBachillerato !==
+        matricula.seccion.idBachillerato
+      ) {
+        throw new BadRequestException(
+          "La nueva sección debe pertenecer al mismo bachillerato.",
+        );
+      }
+
+      if (
+        !destino.activo ||
+        !destino.curso.activo ||
+        (destino.bachillerato &&
+          !destino.bachillerato.activo)
+      ) {
+        throw new ConflictException(
+          "La sección de destino no está disponible.",
+        );
+      }
+
+      const resultado = await tx.matricula.updateMany({
+        where: {
+          idMatricula,
+          estado: EstadoMatricula.VIGENTE,
+          idSeccion: matricula.idSeccion,
+        },
+        data: {
+          idSeccion: idSeccionDestino,
+        },
+      });
+
+      if (resultado.count !== 1) {
+        throw new ConflictException(
+          "La matrícula fue modificada. Actualice el listado e intente nuevamente.",
+        );
+      }
+
+      return {
+        mensaje: "Sección cambiada correctamente.",
+        idMatricula,
+        idSeccion: destino.idSeccion,
+        seccion: destino.numero,
+        anio: matricula.anio,
+        estado: EstadoMatricula.VIGENTE,
+      };
+    });
   }
 
   async ficha(idMatricula: number) {

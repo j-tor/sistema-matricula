@@ -96,6 +96,48 @@ export class MatriculasController {
     );
   }
 
+  @Patch(":id/cambiar-seccion")
+  @ApiOperation({
+    summary: "Cambiar a un estudiante de sección dentro del mismo año lectivo",
+  })
+  @ApiBody({
+    schema: {
+      type: "object",
+      required: ["idSeccionDestino"],
+      additionalProperties: false,
+      properties: {
+        idSeccionDestino: {
+          type: "integer",
+          minimum: 1,
+          example: 2,
+        },
+      },
+    },
+  })
+  @ApiOkResponse({
+    description: "Sección cambiada correctamente.",
+  })
+  @ApiBadRequestResponse({
+    description: "La sección de destino no es válida.",
+  })
+  @ApiNotFoundResponse({
+    description: "La matrícula o la sección no existe.",
+  })
+  @ApiConflictResponse({
+    description: "La matrícula no está vigente o la sección no está disponible.",
+  })
+  cambiarSeccion(
+    @Param("id", ParseIntPipe) idMatricula: number,
+    @Body() body: unknown,
+    @UsuarioActual() usuario: UsuarioSesion,
+  ) {
+    return this.matriculasService.cambiarSeccion(
+      idMatricula,
+      body,
+      usuario.idUsuario,
+    );
+  }
+
   @Get(":id/ficha")
   @ApiOperation({ summary: "Consultar una ficha individual de matrícula para impresión" })
   ficha(@Param("id", ParseIntPipe) idMatricula: number) {

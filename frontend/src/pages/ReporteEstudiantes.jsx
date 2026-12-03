@@ -14,6 +14,7 @@ import BotonesExportar from "../components/reportes/BotonesExportar";
 import ListadoImpresion from "../components/reportes/ListadoImpresion";
 import AccionesEstudiante from "../components/reportes/AccionesEstudiante";
 import RetirarDialog from "../components/reportes/RetirarDialog";
+import CambiarSeccionDialog from "../components/reportes/CambiarSeccionDialog";
 import api from "../services/api";
 
 const filtroInicial = {
@@ -37,6 +38,40 @@ export default function ReporteEstudiantes() {
   const [retirando, setRetirando] = useState(false);
   const [errorRetiro, setErrorRetiro] = useState("");
   const envioEnCurso = useRef(false);
+  const [secciones, setSecciones] = useState([]);
+  const [errorSecciones, setErrorSecciones] = useState("");
+  const [matriculaCambio, setMatriculaCambio] = useState(null);
+  const [cambiandoSeccion, setCambiandoSeccion] = useState(false);
+  const [errorCambio, setErrorCambio] = useState("");
+  const cambioEnCurso = useRef(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    api
+      .get("/secciones", {
+        signal: controller.signal,
+      })
+      .then(({ data }) => {
+        if (!Array.isArray(data)) {
+          throw new Error("Respuesta inválida de secciones.");
+        }
+
+        if (!controller.signal.aborted) {
+          setSecciones(data);
+          setErrorSecciones("");
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setErrorSecciones(
+            "No se pudieron cargar las secciones disponibles.",
+          );
+        }
+      });
+
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     setFiltro({
@@ -162,6 +197,23 @@ export default function ReporteEstudiantes() {
     )
     .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 
+  const seccionOrigen = secciones.find(
+    (s) => s.idSeccion === matriculaCambio?.idSeccion,
+  );
+
+  const opcionesCambio = seccionOrigen
+    ? secciones
+        .filter(
+          (s) =>
+            s.activo === true &&
+            s.anio === matriculaCambio.anio &&
+            s.idCurso === seccionOrigen.idCurso &&
+            s.idBachillerato ===
+              seccionOrigen.idBachillerato &&
+            s.idSeccion !== seccionOrigen.idSeccion,
+        )
+        .sort((a, b) => a.numero - b.numero)
+    : [];
   const cursosFiltrados = matriculas.filter(
     (m) => filtro.curso === "" || m.curso === filtro.curso,
   );
@@ -225,6 +277,92 @@ export default function ReporteEstudiantes() {
     }
   }
 
+  function solicitarCambioSeccion(matricula) {
+    if (matricula.estado !== "VIGENTE") return;
+
+    if (
+      !secciones.some(
+        (s) => s.idSeccion === matricula.idSeccion,
+      )
+    ) {
+      setErrorSecciones(
+        "No se encontró la sección actual. Actualice la página.",
+      );
+      return;
+    }
+
+    setExito("");
+    setErrorCambio("");
+    setMatriculaCambio(matricula);
+  }
+
+  async function confirmarCambioSeccion(idSeccionDestino) {
+    if (!matriculaCambio || cambioEnCurso.current) return;
+
+    const matricula = matriculaCambio;
+    const destino = opcionesCambio.find(
+      (s) => s.idSeccion === idSeccionDestino,
+    );
+
+    if (!destino) {
+      setErrorCambio(
+        "Debe seleccionar una sección de destino válida.",
+      );
+      return;
+    }
+
+    cambioEnCurso.current = true;
+    setCambiandoSeccion(true);
+    setErrorCambio("");
+
+    try {
+      const { data } = await api.patch(
+        `/matriculas/${matricula.idMatricula}/cambiar-seccion`,
+        { idSeccionDestino },
+      );
+
+      if (
+        data.idSeccion !== idSeccionDestino ||
+        data.estado !== "VIGENTE"
+      ) {
+        throw new Error(
+          "La respuesta del cambio de sección no es válida.",
+        );
+      }
+
+      setMatriculas((anteriores) =>
+        anteriores.map((fila) =>
+          fila.idMatricula === matricula.idMatricula
+            ? {
+                ...fila,
+                idSeccion: data.idSeccion,
+                seccion: data.seccion,
+              }
+            : fila,
+        ),
+      );
+
+      setExito(
+        `${matricula.nombre} fue cambiado de ` +
+          `${matricula.curso}-${matricula.seccion} a ` +
+          `${matricula.curso}-${data.seccion} correctamente.`,
+      );
+
+      setMatriculaCambio(null);
+    } catch (errorSolicitud) {
+      const mensaje = errorSolicitud.response?.data?.message;
+
+      setErrorCambio(
+        typeof mensaje === "string"
+          ? mensaje
+          : "No se pudo cambiar de sección. Inténtelo nuevamente.",
+      );
+    } finally {
+      cambioEnCurso.current = false;
+      setCambiandoSeccion(false);
+    }
+  }
+
   const columnas = [
     {
       id: "numero",
@@ -266,7 +404,9 @@ export default function ReporteEstudiantes() {
           nombre={m.nombre}
           onVer={() => navigate(`/buscar-matriculas/${m.idMatricula}`)}
           onAccion={pendiente}
+          onCambiarSeccion={() => solicitarCambioSeccion(m)}
           onRetirar={() => solicitarRetiro(m)}
+          cambiando={cambiandoSeccion}
           retirando={retirando}
         />
       ),
@@ -289,6 +429,12 @@ export default function ReporteEstudiantes() {
           />
         }
       />
+
+      {errorSecciones && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {errorSecciones}
+        </Alert>
+      )}
 
       {errorCarga && (
         <Alert severity="error" sx={{ mb: 2 }}>
@@ -391,6 +537,21 @@ export default function ReporteEstudiantes() {
           }
         }}
         onConfirmar={confirmarRetiro}
+      />
+
+      <CambiarSeccionDialog
+        abierto={Boolean(matriculaCambio)}
+        matricula={matriculaCambio}
+        opciones={opcionesCambio}
+        guardando={cambiandoSeccion}
+        error={errorCambio}
+        onCancelar={() => {
+          if (!cambiandoSeccion) {
+            setMatriculaCambio(null);
+            setErrorCambio("");
+          }
+        }}
+        onConfirmar={confirmarCambioSeccion}
       />
 
       {avisoPendiente}
