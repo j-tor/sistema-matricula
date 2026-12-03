@@ -17,7 +17,7 @@ export class AlumnosService {
     });
   }
 
-  async corregirResponsable(idAlumno: number, idResponsable: number, identidad: unknown) {
+  async corregirResponsable(idAlumno: number, idResponsable: number, identidad: unknown, idUsuario: number) {
     const dni = typeof identidad === "string"
       ? identidad.trim().replace(/^(\d{4})(\d{4})(\d{5})$/, "$1-$2-$3")
       : null;
@@ -25,7 +25,7 @@ export class AlumnosService {
       throw new BadRequestException("Indique la identidad del nuevo responsable.");
     }
 
-    await this.prisma.$transaction(async (tx) => {
+    await this.prisma.conAuditoria(idUsuario, async (tx) => {
       const where = { idAlumno_idResponsable: { idAlumno, idResponsable } };
       const vinculo = await tx.alumnoResponsable.findUnique({ where });
       if (!vinculo) throw new NotFoundException("El vínculo ya no existe.");
