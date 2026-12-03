@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from "@nestjs/common";
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from "@nestjs/swagger";
 import { AlumnosService } from "./alumnos.service";
 
@@ -7,6 +7,20 @@ import { AlumnosService } from "./alumnos.service";
 @Controller("api/alumnos")
 export class AlumnosController {
   constructor(private readonly alumnos: AlumnosService) {}
+
+  @Get(":id/responsables")
+  listarResponsables(@Param("id", ParseIntPipe) idAlumno: number) {
+    return this.alumnos.listarResponsables(idAlumno);
+  }
+
+  @Patch(":id/responsables/:responsable")
+  corregirResponsable(
+    @Param("id", ParseIntPipe) idAlumno: number,
+    @Param("responsable", ParseIntPipe) idResponsable: number,
+    @Body("identidad") identidad: unknown,
+  ) {
+    return this.alumnos.corregirResponsable(idAlumno, idResponsable, identidad);
+  }
 
   @Get("buscar")
   @ApiOperation({ summary: "Buscar alumnos registrados por nombre, apellido o identidad" })

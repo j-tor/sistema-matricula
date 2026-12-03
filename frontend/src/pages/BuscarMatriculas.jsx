@@ -1,3 +1,4 @@
+import GestionResponsables from '../components/matricula/GestionResponsables';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Avatar from '@mui/material/Avatar';
@@ -97,6 +98,7 @@ export default function BuscarMatriculas() {
   return (
     <>
       <PageIntro titulo="Buscar matrículas" descripcion="Consulte expedientes e historial de estudiantes." />
+      <GestionResponsables />
       <AvisoEjemplo />
 
       <Tarjeta sx={{ px: 2.25, py: 2, mb: 2.25 }}>
