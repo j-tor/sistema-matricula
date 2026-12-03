@@ -1,18 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
+import Alert from '@mui/material/Alert';
+import api from '../services/api';
 import PageIntro from '../components/layout/PageIntro';
 import Tarjeta, { TarjetaEncabezado } from '../components/ui/Tarjeta';
-import AvisoEjemplo from '../components/listados/AvisoEjemplo';
 import FiltroLista from '../components/listados/FiltroLista';
 import TablaDatos from '../components/listados/TablaDatos';
-import usePendiente from '../components/listados/usePendiente';
 import { opcionesDe, PARENTESCOS } from '../components/listados/etiquetas';
 import PestanasReportes from '../components/reportes/PestanasReportes';
 import BotonesExportar from '../components/reportes/BotonesExportar';
-// DATOS DE EJEMPLO: reemplazar por el listado del backend
-import { encargadosEjemplo } from '../mocks/listados';
 
 const inicial = { departamento: '', municipio: '', comunidad: '', parentesco: '' };
 
@@ -20,35 +16,43 @@ const inicial = { departamento: '', municipio: '', comunidad: '', parentesco: ''
 const dependientes = { departamento: { municipio: '', comunidad: '' }, municipio: { comunidad: '' } };
 
 export default function ReporteEncargados() {
-  const { pendiente, avisoPendiente } = usePendiente();
+  const [encargadosRegistrados, setEncargadosRegistrados] = useState([]);
+  const [estado, setEstado] = useState('cargando');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api.get('/reportes/encargados', { signal: controller.signal })
+      .then(({ data }) => {
+        setEncargadosRegistrados(data);
+        setEstado('listo');
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setEstado('error');
+      });
+    return () => controller.abort();
+  }, []);
   const [filtro, setFiltro] = useState(inicial);
   const cambiar = (campo) => (valor) => setFiltro((actual) => ({ ...actual, [campo]: valor, ...dependientes[campo] }));
 
   const coincide = (fila, campos) => campos.every((campo) => filtro[campo] === '' || fila[campo] === filtro[campo]);
-  const encargados = encargadosEjemplo.filter((e) => coincide(e, Object.keys(inicial)));
+  const encargados = encargadosRegistrados.filter((e) =>
+    coincide(e, ['departamento', 'municipio', 'comunidad']) &&
+    (!filtro.parentesco || e.estudiantes.some(({ parentesco }) => parentesco === filtro.parentesco))
+  );
 
   const columnas = [
     { id: 'nombre', titulo: 'Nombre completo', celda: (e) => <b>{e.nombre}</b> },
-    { id: 'parentesco', titulo: 'Parentesco', celda: (e) => PARENTESCOS[e.parentesco] },
-    { id: 'telefono', titulo: 'Teléfono', celda: (e) => <Box sx={{ whiteSpace: 'nowrap' }}>{e.telefono}</Box> },
+    { id: 'parentesco', titulo: 'Parentesco', celda: (e) => Array.from(new Set(e.estudiantes.map(({ parentesco }) => PARENTESCOS[parentesco]))).join(", ") },
+    { id: 'telefono', titulo: 'Teléfono', celda: (e) => <Box sx={{ whiteSpace: 'nowrap' }}>{e.telefono || '—'}</Box> },
     {
       id: 'procedencia',
       titulo: 'Procedencia',
-      celda: (e) => `${e.comunidad}, ${e.municipio}, ${e.departamento}`,
+      celda: (e) => [e.comunidad, e.municipio, e.departamento].filter(Boolean).join(', ') || '—',
     },
     {
       id: 'estudiantes',
       titulo: 'Estudiante(s) vinculado(s)',
-      celda: (e) => e.estudiantes.map((nombre) => <Box key={nombre}>{nombre}</Box>),
-    },
-    {
-      id: 'acciones',
-      titulo: 'Acciones',
-      celda: () => (
-        <Button size="small" startIcon={<VisibilityOutlinedIcon />} onClick={() => pendiente('Ver datos del encargado')} sx={{ whiteSpace: 'nowrap' }}>
-          Ver datos
-        </Button>
-      ),
+      celda: (e) => e.estudiantes.map(({ id, nombre }) => <Box key={id}>{nombre}</Box>),
     },
   ];
 
@@ -58,9 +62,10 @@ export default function ReporteEncargados() {
       <PageIntro
         titulo="Padres o encargados"
         descripcion="Consulte los responsables vinculados a cada estudiante."
-        acciones={<BotonesExportar onAccion={pendiente} />}
+        acciones={<BotonesExportar exportacionesPendientes impresionPendiente />}
       />
-      <AvisoEjemplo />
+      {estado === 'error' && <Alert severity="error">No se pudo cargar el listado de responsables.</Alert>}
+      {estado === 'cargando' && <Alert severity="info">Cargando responsables…</Alert>}
 
       <Tarjeta sx={{ px: 2.25, py: 2, mb: 2.25 }}>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(4, 1fr)' }, gap: 1.5 }}>
@@ -68,20 +73,20 @@ export default function ReporteEncargados() {
             label="Departamento"
             valor={filtro.departamento}
             onCambiar={cambiar('departamento')}
-            opciones={opcionesDe(encargadosEjemplo, 'departamento')}
+            opciones={opcionesDe(encargadosRegistrados, 'departamento')}
           />
           <FiltroLista
             label="Municipio"
             valor={filtro.municipio}
             onCambiar={cambiar('municipio')}
-            opciones={opcionesDe(encargadosEjemplo.filter((e) => coincide(e, ['departamento'])), 'municipio')}
+            opciones={opcionesDe(encargadosRegistrados.filter((e) => coincide(e, ['departamento'])), 'municipio')}
           />
           <FiltroLista
             label="Comunidad"
             todos="Todas"
             valor={filtro.comunidad}
             onCambiar={cambiar('comunidad')}
-            opciones={opcionesDe(encargadosEjemplo.filter((e) => coincide(e, ['departamento', 'municipio'])), 'comunidad')}
+            opciones={opcionesDe(encargadosRegistrados.filter((e) => coincide(e, ['departamento', 'municipio'])), 'comunidad')}
           />
           <FiltroLista
             label="Parentesco"
@@ -100,10 +105,9 @@ export default function ReporteEncargados() {
           filas={encargados}
           clave={(e) => e.id}
           total="Total de padres o encargados"
-          vacio="No hay padres o encargados con esos filtros."
+          vacio={estado === 'listo' ? 'No hay padres o encargados con esos filtros.' : 'Listado no disponible.'}
         />
       </Tarjeta>
-      {avisoPendiente}
     </>
   );
 }

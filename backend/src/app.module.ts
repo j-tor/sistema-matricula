@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { ReportesModule } from "./modules/reportes/reportes.module";
 import { AppController } from "./app.controller";
 import { DatabaseModule } from "./database/database.module";
 import { HealthModule } from "./health/health.module";
@@ -11,7 +12,7 @@ import { AlumnosModule } from "./modules/alumnos/alumnos.module";
 import { BachilleratosModule } from "./modules/bachilleratos/bachilleratos.module";
 
 @Module({
-  imports: [DatabaseModule, HealthModule, AniosLectivosModule, CursosModule, AutenticacionModule, SeccionesModule, MatriculasModule, AlumnosModule, BachilleratosModule],
+  imports: [DatabaseModule, HealthModule, AniosLectivosModule, CursosModule, AutenticacionModule, SeccionesModule, MatriculasModule, AlumnosModule, BachilleratosModule, ReportesModule],
   controllers: [AppController],
 })
 export class AppModule {}
