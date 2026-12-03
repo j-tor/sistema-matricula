@@ -10,7 +10,9 @@ export default function AccionesEstudiante({
   nombre,
   onVer,
   onAccion,
+  onCambiarSeccion,
   onRetirar,
+  cambiando = false,
   retirando = false,
 }) {
   const [ancla, setAncla] = useState(null);
@@ -18,6 +20,11 @@ export default function AccionesEstudiante({
   const elegir = (accion) => {
     setAncla(null);
     onAccion(accion);
+  };
+
+  const solicitarCambio = () => {
+    setAncla(null);
+    onCambiarSeccion();
   };
 
   const solicitarRetiro = () => {
@@ -54,12 +61,12 @@ export default function AccionesEstudiante({
           Editar matrícula
         </MenuItem>
 
-        <MenuItem onClick={() => elegir("Cambiar de sección")}>
+        <MenuItem disabled={cambiando || retirando} onClick={solicitarCambio}>
           Cambiar de sección
         </MenuItem>
 
         <MenuItem
-          disabled={retirando}
+          disabled={retirando || cambiando}
           onClick={solicitarRetiro}
           sx={{ color: "error.main" }}
         >
