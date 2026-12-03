@@ -192,22 +192,24 @@ export class MatriculasService {
           alumno = await tx.alumno.create({ data: datos.alumno });
         }
 
-        const responsableExistente = await tx.responsable.findUnique({
-          where: {
-            identidad: datos.responsable.identidad,
-          },
+        const { parentesco, datos: datosResponsable, idResponsable } = datos.responsable;
+        let responsable = await tx.responsable.findUnique({
+          where: datosResponsable ? { identidad: datosResponsable.identidad } : { idResponsable },
+          select: { idResponsable: true, activo: true },
         });
-        const { parentesco, ...datosResponsable } = datos.responsable;
-        const responsable = responsableExistente
-          ? await tx.responsable.update({
-              where: {
-                idResponsable: responsableExistente.idResponsable,
-              },
-              data: datosResponsable,
-            })
-          : await tx.responsable.create({
-              data: datosResponsable,
-            });
+        if (!responsable) {
+          if (!datosResponsable) throw new NotFoundException("El responsable seleccionado no existe.");
+          // Dos fichas simultáneas pueden compartir la identidad sin sobrescribir los datos de la primera.
+          await tx.responsable.createMany({ data: datosResponsable, skipDuplicates: true });
+          responsable = await tx.responsable.findUniqueOrThrow({
+            where: { identidad: datosResponsable.identidad },
+            select: { idResponsable: true, activo: true },
+          });
+        }
+
+        if (responsable.activo === false) {
+          throw new ConflictException("El responsable registrado está inactivo.");
+        }
 
         await tx.alumnoResponsable.upsert({
           where: {

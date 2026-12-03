@@ -1,3 +1,7 @@
+import { useState } from 'react';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
+import api from '../../services/api';
 import Box from '@mui/material/Box';
 import MenuItem from '@mui/material/MenuItem';
 import Typography from '@mui/material/Typography';
@@ -34,7 +38,24 @@ const sinSeleccion = (
   </MenuItem>
 );
 
-export default function DatosResponsable({ responsable, errores = {}, onCambiar }) {
+export default function DatosResponsable({ responsable, errores = {}, onCambiar, permitirBusqueda = false }) {
+  const [buscando, setBuscando] = useState(false);
+  const [errorBusqueda, setErrorBusqueda] = useState('');
+
+  async function buscarResponsable() {
+    setBuscando(true);
+    setErrorBusqueda('');
+    try {
+      const { data } = await api.get('/responsables/buscar', { params: { identidad: responsable.identidad } });
+      onCambiar({ ...responsableVacio, ...data, parentesco: responsable.parentesco });
+    } catch (error) {
+      setErrorBusqueda(error.response?.status === 404
+        ? 'No se encontró un responsable. Complete los datos para registrarlo.'
+        : 'No se pudo buscar. Verifique la identidad e inténtelo de nuevo.');
+    } finally {
+      setBuscando(false);
+    }
+  }
   const cambiar = (campo) => (e) => {
     const valor =
       campo === "nombreCompleto"
@@ -54,8 +75,32 @@ export default function DatosResponsable({ responsable, errores = {}, onCambiar 
     slotProps: { htmlInput: { maxLength: maximo } },
   });
 
+  if (responsable.idResponsable) {
+    return (
+      <Box sx={rejilla(2)}>
+        <Typography>{responsable.nombreCompleto} · {responsable.identidad}</Typography>
+        <Campo label="Parentesco" select required value={responsable.parentesco}
+          onChange={cambiar('parentesco')} {...marcar(errores.parentesco)} slotProps={listaVaciaVisible}>
+          {sinSeleccion}
+          {Object.entries(PARENTESCOS).map(([valor, etiqueta]) => (
+            <MenuItem key={valor} value={valor}>{etiqueta}</MenuItem>
+          ))}
+        </Campo>
+        <Button onClick={() => onCambiar({ ...responsableVacio })}>Quitar selección</Button>
+      </Box>
+    );
+  }
+
   return (
     <>
+      {permitirBusqueda && (
+        <Box sx={{ mb: 2 }}>
+          <Button onClick={buscarResponsable} disabled={buscando || !/^(?:\d{13}|\d{4}-\d{4}-\d{5})$/.test(responsable.identidad.trim())}>
+            {buscando ? 'Buscando…' : 'Buscar por número de identidad'}
+          </Button>
+          {errorBusqueda && <Alert severity="info">{errorBusqueda}</Alert>}
+        </Box>
+      )}
 
       <Box sx={rejilla(3)}>
         <Campo label="Nombre y apellido" placeholder="Nombres y apellidos" required {...texto('nombreCompleto', 100)} {...marcar(errores.nombreCompleto)} />
@@ -75,7 +120,7 @@ export default function DatosResponsable({ responsable, errores = {}, onCambiar 
             </MenuItem>
           ))}
         </Campo>
-        <Campo label="N.º de identidad" placeholder="0000-0000-00000" required {...texto('identidad', 20)} {...marcar(errores.identidad)} />
+        <Campo label="N.º de identidad" placeholder="0000-0000-00000" required disabled={buscando} {...texto('identidad', 20)} {...marcar(errores.identidad)} />
         <Campo label="Teléfono fijo" type="tel" placeholder="0000-0000" {...texto('telefonoFijo', 20)} {...marcar(errores.telefonoFijo)} />
         <Campo label="Celular" type="tel" placeholder="0000-0000" required {...texto('celular', 20)} {...marcar(errores.celular)} />
         <Campo

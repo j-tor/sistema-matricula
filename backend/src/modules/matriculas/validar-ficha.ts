@@ -172,23 +172,22 @@ function validarAlumnoParaMatricula(ficha: Datos) {
   };
 }
 
-export const validarNuevaMatricula = (body: unknown) => {
-  const ficha = objeto(body, "la ficha de matrícula");
-  const alumno = validarAlumnoParaMatricula(ficha);
-  const responsable = objeto(ficha.responsable, "los datos del responsable");
-  const salud = objeto(ficha.salud, "los datos de salud");
-  const matricula = objeto(ficha.matricula, "los datos de matrícula");
-
+function validarResponsableParaMatricula(responsable: Datos) {
   const parentesco = texto(responsable, "parentesco", 10, true)!;
 
   if (!Object.values(TipoResponsable).includes(parentesco as TipoResponsable)) {
     throw new BadRequestException("Seleccione un parentesco válido.");
   }
 
-  const jornada = texto(matricula, "jornada", 20, true)!;
-
-  if (!["Matutina", "Vespertina"].includes(jornada)) {
-    throw new BadRequestException("Seleccione una jornada válida.");
+  if (Object.hasOwn(responsable, "idResponsable")) {
+    if (Object.keys(responsable).some((campo) => campo !== "idResponsable" && campo !== "parentesco")) {
+      throw new BadRequestException("Para vincular un responsable, envíe únicamente idResponsable y parentesco.");
+    }
+    return {
+      idResponsable: entero(responsable.idResponsable, "idResponsable"),
+      parentesco: parentesco as TipoResponsable,
+      datos: null,
+    };
   }
 
   const correo = texto(responsable, "correo", 100);
@@ -197,19 +196,12 @@ export const validarNuevaMatricula = (body: unknown) => {
     throw new BadRequestException("Ingrese un correo electrónico válido.");
   }
 
-  const padeceEnfermedad = booleano(salud, "padeceEnfermedad");
-  const tomaMedicamento = booleano(salud, "tomaMedicamento");
-  const tieneProblemaFisico = booleano(salud, "tieneProblemaFisico");
-
   return {
-    anio: entero(ficha.anioLectivo, "anioLectivo", 32767),
-
-    ...alumno,
-
-    responsable: {
+    idResponsable: null,
+    parentesco: parentesco as TipoResponsable,
+    datos: {
       nombreCompleto: nombre(responsable, "nombreCompleto"),
       identidad: identidad(responsable, "identidad"),
-      parentesco: parentesco as TipoResponsable,
       telefonoFijo: telefono(responsable, "telefonoFijo"),
       celular: telefono(responsable, "celular", true)!,
       correo,
@@ -220,6 +212,29 @@ export const validarNuevaMatricula = (body: unknown) => {
       municipio: texto(responsable, "municipio", 60),
       aldeaColonia: texto(responsable, "aldeaColonia", 100),
     },
+  };
+}
+
+export const validarNuevaMatricula = (body: unknown) => {
+  const ficha = objeto(body, "la ficha de matrícula");
+  const alumno = validarAlumnoParaMatricula(ficha);
+  const responsable = validarResponsableParaMatricula(objeto(ficha.responsable, "los datos del responsable"));
+  const salud = objeto(ficha.salud, "los datos de salud");
+  const matricula = objeto(ficha.matricula, "los datos de matrícula");
+  const jornada = texto(matricula, "jornada", 20, true)!;
+
+  if (!["Matutina", "Vespertina"].includes(jornada)) {
+    throw new BadRequestException("Seleccione una jornada válida.");
+  }
+
+  const padeceEnfermedad = booleano(salud, "padeceEnfermedad");
+  const tomaMedicamento = booleano(salud, "tomaMedicamento");
+  const tieneProblemaFisico = booleano(salud, "tieneProblemaFisico");
+
+  return {
+    anio: entero(ficha.anioLectivo, "anioLectivo", 32767),
+    ...alumno,
+    responsable,
 
     salud: {
       padeceEnfermedad,
