@@ -13,6 +13,122 @@ import { validarEdicionFicha, validarNuevaMatricula } from "./validar-ficha";
 export class MatriculasService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async listar(anioEntrada: unknown, estadoEntrada: unknown) {
+    if (typeof anioEntrada !== "string" || !/^\d{1,5}$/.test(anioEntrada)) {
+      throw new BadRequestException("Debe indicar un año lectivo válido.");
+    }
+
+    const anio = Number(anioEntrada);
+
+    if (!Number.isInteger(anio) || anio < 1 || anio > 32767) {
+      throw new BadRequestException("El año lectivo no es válido.");
+    }
+
+    let estado: EstadoMatricula | undefined = EstadoMatricula.VIGENTE;
+
+    if (estadoEntrada === "TODOS") {
+      estado = undefined;
+    } else if (estadoEntrada !== undefined) {
+      if (
+        typeof estadoEntrada !== "string" ||
+        !Object.values(EstadoMatricula).includes(
+          estadoEntrada as EstadoMatricula,
+        )
+      ) {
+        throw new BadRequestException("El estado de matrícula no es válido.");
+      }
+
+      estado = estadoEntrada as EstadoMatricula;
+    }
+
+    const matriculas = await this.prisma.matricula.findMany({
+      where: {
+        anio,
+        ...(estado ? { estado } : {}),
+      },
+      orderBy: { idMatricula: "desc" },
+      select: {
+        idMatricula: true,
+        anio: true,
+        estado: true,
+        alumno: {
+          select: {
+            nombreCompleto: true,
+            identidad: true,
+          },
+        },
+        seccion: {
+          select: {
+            numero: true,
+            curso: {
+              select: {
+                codigo: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    return matriculas.map((matricula) => ({
+      idMatricula: matricula.idMatricula,
+      nombre: matricula.alumno.nombreCompleto,
+      identidad: matricula.alumno.identidad,
+      curso: matricula.seccion.curso.codigo,
+      seccion: matricula.seccion.numero,
+      anio: matricula.anio,
+      estado: matricula.estado,
+    }));
+  }
+
+  async anular(idMatricula: number, idUsuario: number) {
+    if (!Number.isSafeInteger(idMatricula) || idMatricula <= 0) {
+      throw new BadRequestException(
+        "El identificador de matrícula no es válido.",
+      );
+    }
+
+    return this.prisma.conAuditoria(idUsuario, async (tx) => {
+      const fechaBaja = new Date();
+
+      const { count } = await tx.matricula.updateMany({
+        where: {
+          idMatricula,
+          estado: EstadoMatricula.VIGENTE,
+        },
+        data: {
+          estado: EstadoMatricula.ANULADA,
+          motivoBaja: "Matrícula registrada por error",
+          bajaPor: idUsuario,
+          fechaBaja,
+        },
+      });
+
+      if (count === 0) {
+        const existente = await tx.matricula.findUnique({
+          where: { idMatricula },
+          select: { estado: true },
+        });
+
+        if (!existente) {
+          throw new NotFoundException("La matrícula no existe.");
+        }
+
+        throw new ConflictException(
+          "Solo se puede anular una matrícula vigente.",
+        );
+      }
+
+      return {
+        mensaje: "Matrícula anulada correctamente.",
+        idMatricula,
+        estado: EstadoMatricula.ANULADA,
+        bajaPor: idUsuario,
+        fechaBaja,
+      };
+    });
+  }
+
   async ficha(idMatricula: number) {
     const ficha = await this.prisma.matricula.findUnique({
       where: { idMatricula },
@@ -21,40 +137,58 @@ export class MatriculasService {
         anio: true,
         fechaMatricula: true,
         jornada: true,
-        seccion: { select: {
-          numero: true,
-          curso: { select: { codigo: true } },
-          bachillerato: { select: { nombre: true } },
-        } },
-        alumno: { select: {
-          idAlumno: true,
-          activo: true,
-          nombreCompleto: true,
-          identidad: true,
-          fechaNacimiento: true,
-          telefono: true,
-          direccion: true,
-          emergenciaNombre: true,
-          emergenciaTelefono: true,
-          responsables: {
-            orderBy: { idResponsable: "asc" },
-            select: { parentesco: true, responsable: { select: {
-              idResponsable: true,
-              nombreCompleto: true,
-              identidad: true,
-              celular: true,
-              ocupacion: true,
-              direccion: true,
-              departamento: true,
-              municipio: true,
-              aldeaColonia: true,
-            } } },
+        seccion: {
+          select: {
+            numero: true,
+            curso: { select: { codigo: true } },
+            bachillerato: { select: { nombre: true } },
           },
-        } },
-        salud: { select: { padeceEnfermedad: true, tomaMedicamento: true, tieneProblemaFisico: true } },
+        },
+        alumno: {
+          select: {
+            idAlumno: true,
+            activo: true,
+            nombreCompleto: true,
+            identidad: true,
+            fechaNacimiento: true,
+            telefono: true,
+            direccion: true,
+            emergenciaNombre: true,
+            emergenciaTelefono: true,
+            responsables: {
+              orderBy: { idResponsable: "asc" },
+              select: {
+                parentesco: true,
+                responsable: {
+                  select: {
+                    idResponsable: true,
+                    nombreCompleto: true,
+                    identidad: true,
+                    celular: true,
+                    ocupacion: true,
+                    direccion: true,
+                    departamento: true,
+                    municipio: true,
+                    aldeaColonia: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+        salud: {
+          select: {
+            padeceEnfermedad: true,
+            tomaMedicamento: true,
+            tieneProblemaFisico: true,
+          },
+        },
       },
     });
-    if (!ficha?.alumno.activo) throw new NotFoundException("No se encontró una ficha activa para esta matrícula.");
+    if (!ficha?.alumno.activo)
+      throw new NotFoundException(
+        "No se encontró una ficha activa para esta matrícula.",
+      );
     return ficha;
   }
 
@@ -81,15 +215,22 @@ export class MatriculasService {
             FOR UPDATE OF r, ar
           `;
           if (!vinculo) {
-            throw new NotFoundException("El responsable no está asociado a este alumno.");
+            throw new NotFoundException(
+              "El responsable no está asociado a este alumno.",
+            );
           }
-          const responsable = await tx.responsable.findUniqueOrThrow({ where: { idResponsable } });
-          const hayCambios = Object.entries(datos.responsable).some(([campo, valor]) => {
-            const anterior = responsable[campo as keyof typeof responsable];
-            return valor instanceof Date
-              ? !(anterior instanceof Date) || anterior.getTime() !== valor.getTime()
-              : anterior !== valor;
+          const responsable = await tx.responsable.findUniqueOrThrow({
+            where: { idResponsable },
           });
+          const hayCambios = Object.entries(datos.responsable).some(
+            ([campo, valor]) => {
+              const anterior = responsable[campo as keyof typeof responsable];
+              return valor instanceof Date
+                ? !(anterior instanceof Date) ||
+                    anterior.getTime() !== valor.getTime()
+                : anterior !== valor;
+            },
+          );
 
           if (hayCambios) {
             const otrosAlumnos = await tx.alumnoResponsable.count({
@@ -99,26 +240,38 @@ export class MatriculasService {
               throw new ConflictException({
                 statusCode: 409,
                 codigo: "RESPONSABLE_COMPARTIDO",
-                message: "El responsable está vinculado a otros alumnos. Confirme el cambio antes de guardar.",
+                message:
+                  "El responsable está vinculado a otros alumnos. Confirme el cambio antes de guardar.",
                 otrosAlumnos,
               });
             }
-            await tx.responsable.update({ where: { idResponsable }, data: datos.responsable });
+            await tx.responsable.update({
+              where: { idResponsable },
+              data: datos.responsable,
+            });
           }
         }
 
         if (datos.alumno && Object.keys(datos.alumno).length > 0) {
           await tx.alumno.update({ where: { idAlumno }, data: datos.alumno });
         }
-        return { mensaje: "Ficha actualizada correctamente.", idMatricula, idAlumno };
+        return {
+          mensaje: "Ficha actualizada correctamente.",
+          idMatricula,
+          idAlumno,
+        };
       });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         if (error.code === "P2002") {
-          throw new ConflictException("Ya existe un registro con esa identidad.");
+          throw new ConflictException(
+            "Ya existe un registro con esa identidad.",
+          );
         }
         if (error.code === "P2034") {
-          throw new ConflictException("Se produjo un conflicto de concurrencia. Intente nuevamente.");
+          throw new ConflictException(
+            "Se produjo un conflicto de concurrencia. Intente nuevamente.",
+          );
         }
       }
       throw error;
@@ -212,11 +365,15 @@ export class MatriculasService {
 
         const area = esMedia ? "Educación media" : "Ciclo básico";
         const alumnoExistente = await tx.alumno.findUnique({
-          where: datos.alumno ? { identidad: datos.alumno.identidad } : { idAlumno: datos.idAlumno },
+          where: datos.alumno
+            ? { identidad: datos.alumno.identidad }
+            : { idAlumno: datos.idAlumno },
         });
 
         if (alumnoExistente?.activo === false) {
-          throw new ConflictException("La ficha está archivada. Restáurela antes de matricular al estudiante.");
+          throw new ConflictException(
+            "La ficha está archivada. Restáurela antes de matricular al estudiante.",
+          );
         }
 
         if (alumnoExistente) {
@@ -237,19 +394,32 @@ export class MatriculasService {
 
         let alumno = alumnoExistente;
         if (!alumno) {
-          if (!datos.alumno) throw new NotFoundException("El alumno seleccionado no existe.");
+          if (!datos.alumno)
+            throw new NotFoundException("El alumno seleccionado no existe.");
           alumno = await tx.alumno.create({ data: datos.alumno });
         }
 
-        const { parentesco, datos: datosResponsable, idResponsable } = datos.responsable;
+        const {
+          parentesco,
+          datos: datosResponsable,
+          idResponsable,
+        } = datos.responsable;
         let responsable = await tx.responsable.findUnique({
-          where: datosResponsable ? { identidad: datosResponsable.identidad } : { idResponsable },
+          where: datosResponsable
+            ? { identidad: datosResponsable.identidad }
+            : { idResponsable },
           select: { idResponsable: true, activo: true },
         });
         if (!responsable) {
-          if (!datosResponsable) throw new NotFoundException("El responsable seleccionado no existe.");
+          if (!datosResponsable)
+            throw new NotFoundException(
+              "El responsable seleccionado no existe.",
+            );
           // Dos fichas simultáneas pueden compartir la identidad sin sobrescribir los datos de la primera.
-          await tx.responsable.createMany({ data: datosResponsable, skipDuplicates: true });
+          await tx.responsable.createMany({
+            data: datosResponsable,
+            skipDuplicates: true,
+          });
           responsable = await tx.responsable.findUniqueOrThrow({
             where: { identidad: datosResponsable.identidad },
             select: { idResponsable: true, activo: true },
@@ -257,7 +427,9 @@ export class MatriculasService {
         }
 
         if (responsable.activo === false) {
-          throw new ConflictException("El responsable registrado está inactivo.");
+          throw new ConflictException(
+            "El responsable registrado está inactivo.",
+          );
         }
 
         await tx.alumnoResponsable.upsert({
