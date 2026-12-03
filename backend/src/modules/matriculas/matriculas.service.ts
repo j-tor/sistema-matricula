@@ -14,17 +14,25 @@ export class MatriculasService {
   constructor(private readonly prisma: PrismaService) {}
 
   async listar(anioEntrada: unknown, estadoEntrada: unknown) {
-    if (typeof anioEntrada !== "string" || !/^\d{1,5}$/.test(anioEntrada)) {
-      throw new BadRequestException("Debe indicar un año lectivo válido.");
+    if (
+      typeof anioEntrada !== "string" ||
+      !/^\d{1,5}$/.test(anioEntrada)
+    ) {
+      throw new BadRequestException(
+        "Debe indicar un año lectivo válido.",
+      );
     }
 
     const anio = Number(anioEntrada);
 
     if (!Number.isInteger(anio) || anio < 1 || anio > 32767) {
-      throw new BadRequestException("El año lectivo no es válido.");
+      throw new BadRequestException(
+        "El año lectivo no es válido.",
+      );
     }
 
-    let estado: EstadoMatricula | undefined = EstadoMatricula.VIGENTE;
+    let estado: EstadoMatricula | undefined =
+      EstadoMatricula.VIGENTE;
 
     if (estadoEntrada === "TODOS") {
       estado = undefined;
@@ -35,9 +43,10 @@ export class MatriculasService {
           estadoEntrada as EstadoMatricula,
         )
       ) {
-        throw new BadRequestException("El estado de matrícula no es válido.");
+        throw new BadRequestException(
+          "El estado de matrícula no es válido.",
+        );
       }
-
       estado = estadoEntrada as EstadoMatricula;
     }
 
@@ -55,6 +64,7 @@ export class MatriculasService {
           select: {
             nombreCompleto: true,
             identidad: true,
+            fechaNacimiento: true,
           },
         },
         seccion: {
@@ -65,20 +75,68 @@ export class MatriculasService {
                 codigo: true,
               },
             },
+            bachillerato: {
+              select: {
+                nombre: true,
+              },
+            },
           },
         },
       },
     });
 
-    return matriculas.map((matricula) => ({
-      idMatricula: matricula.idMatricula,
-      nombre: matricula.alumno.nombreCompleto,
-      identidad: matricula.alumno.identidad,
-      curso: matricula.seccion.curso.codigo,
-      seccion: matricula.seccion.numero,
-      anio: matricula.anio,
-      estado: matricula.estado,
-    }));
+    const [reloj] = await this.prisma.$queryRaw<
+      { fechaUtc: Date }[]
+    >`
+      SELECT "fecha_fuente_utc" AS "fechaUtc"
+      FROM "matricula"."reloj_anio_oficial"
+      WHERE "id" = 1
+    `;
+
+    const partes = reloj
+      ? new Intl.DateTimeFormat("en-US", {
+          timeZone: "America/Tegucigalpa",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        }).formatToParts(reloj.fechaUtc)
+      : [];
+
+    const parte = (tipo: string) =>
+      Number(partes.find((p) => p.type === tipo)?.value);
+
+    const anioHoy = parte("year");
+    const mesHoy = parte("month");
+    const diaHoy = parte("day");
+
+    return matriculas.map((matricula) => {
+      const nacimiento = matricula.alumno.fechaNacimiento;
+
+      const anioNacimiento = nacimiento.getUTCFullYear();
+      const mesNacimiento = nacimiento.getUTCMonth() + 1;
+      const diaNacimiento = nacimiento.getUTCDate();
+
+      const cumplio =
+        mesHoy > mesNacimiento ||
+        (mesHoy === mesNacimiento && diaHoy >= diaNacimiento);
+
+      const edad = reloj
+        ? anioHoy - anioNacimiento - (cumplio ? 0 : 1)
+        : null;
+
+      return {
+        idMatricula: matricula.idMatricula,
+        nombre: matricula.alumno.nombreCompleto,
+        identidad: matricula.alumno.identidad,
+        curso: matricula.seccion.curso.codigo,
+        seccion: matricula.seccion.numero,
+        bachillerato:
+          matricula.seccion.bachillerato?.nombre ?? null,
+        edad,
+        anio: matricula.anio,
+        estado: matricula.estado,
+      };
+    });
   }
 
   async anular(idMatricula: number, idUsuario: number) {
@@ -127,6 +185,93 @@ export class MatriculasService {
         fechaBaja,
       };
     });
+  }
+
+  async retirar(
+    idMatricula: number,
+    body: unknown,
+    idUsuario: number,
+  ) {
+    if (!Number.isSafeInteger(idMatricula) || idMatricula <= 0) {
+      throw new BadRequestException(
+        "El identificador de matrícula no es válido.",
+      );
+    }
+
+    if (
+      body === null ||
+      typeof body !== "object" ||
+      Array.isArray(body)
+    ) {
+      throw new BadRequestException(
+        "Debe proporcionar el motivo del retiro.",
+      );
+    }
+
+    const datos = body as Record<string, unknown>;
+
+    if (Object.keys(datos).some((campo) => campo !== "motivo")) {
+      throw new BadRequestException(
+        "Solo se permite enviar el motivo del retiro.",
+      );
+    }
+
+    const motivo =
+      typeof datos.motivo === "string"
+        ? datos.motivo.trim()
+        : "";
+
+    if (motivo.length < 3 || motivo.length > 200) {
+      throw new BadRequestException(
+        "El motivo debe tener entre 3 y 200 caracteres.",
+      );
+    }
+
+    return this.prisma.conAuditoria(
+      idUsuario,
+      async (tx) => {
+        const fechaBaja = new Date();
+
+        const { count } = await tx.matricula.updateMany({
+          where: {
+            idMatricula,
+            estado: EstadoMatricula.VIGENTE,
+          },
+          data: {
+            estado: EstadoMatricula.RETIRADA,
+            motivoBaja: motivo,
+            bajaPor: idUsuario,
+            fechaBaja,
+          },
+        });
+
+        if (count === 0) {
+          const existente = await tx.matricula.findUnique({
+            where: { idMatricula },
+            select: { estado: true },
+          });
+
+          if (!existente) {
+            throw new NotFoundException(
+              "La matrícula no existe.",
+            );
+          }
+
+          throw new ConflictException(
+            "Solo se puede retirar una matrícula vigente.",
+          );
+        }
+
+        return {
+          mensaje: "Estudiante retirado correctamente.",
+          idMatricula,
+          estado: EstadoMatricula.RETIRADA,
+          motivoBaja: motivo,
+          bajaPor: idUsuario,
+          fechaBaja,
+        };
+      },
+    );
   }
 
   async ficha(idMatricula: number) {
