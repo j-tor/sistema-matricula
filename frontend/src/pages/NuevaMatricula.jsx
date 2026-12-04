@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useOutletContext } from 'react-router-dom';
+import { Link, useOutletContext, useSearchParams  } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import MenuItem from '@mui/material/MenuItem';
 import PageIntro from '../components/layout/PageIntro';
 import DatosAlumno, { alumnoVacio } from '../components/matricula/DatosAlumno';
 import DatosSalud, { saludVacia } from '../components/matricula/DatosSalud';
@@ -13,6 +14,7 @@ import BarraGuardar from '../components/matricula/BarraGuardar';
 import SeccionPlegable, { DURACION_PLEGADO } from '../components/matricula/SeccionPlegable';
 import { contarErrores, validarFicha } from '../components/matricula/validacion';
 import api from '../services/api';
+import Campo from '../components/ui/Campo';
 
 // Partes de la ficha, en el orden en que se llenan. `grupos` son sus bloques de validación.
 const SECCIONES = [
@@ -47,6 +49,121 @@ export default function NuevaMatricula() {
   const [fichaGuardada, setFichaGuardada] = useState(null);
   const [errorGuardado, setErrorGuardado] = useState('');
   const envioEnCurso = useRef(false);
+  const [parametros] = useSearchParams();
+  const parametroAlumno = parametros.get('alumno');
+  const idAlumnoSolicitado =
+    parametroAlumno && /^\d+$/.test(parametroAlumno)
+      ? Number(parametroAlumno)
+      : null;
+  const [idAlumnoReutilizado, setIdAlumnoReutilizado] = useState(null);
+  const [cargandoAlumno, setCargandoAlumno] = useState(false);
+  const [errorAlumno, setErrorAlumno] = useState('');
+  const [responsablesGuardados, setResponsablesGuardados] = useState([]);
+  const [matriculasAnteriores, setMatriculasAnteriores] = useState([]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    setIdAlumnoReutilizado(null);
+    setResponsablesGuardados([]);
+    setMatriculasAnteriores([]);
+    setErrorAlumno('');
+
+    if (!parametroAlumno) {
+      setCargandoAlumno(false);
+      return () => controller.abort();
+    }
+
+    if (
+      !Number.isSafeInteger(idAlumnoSolicitado) ||
+      idAlumnoSolicitado <= 0
+    ) {
+      setErrorAlumno('El identificador del estudiante no es válido.');
+      setCargandoAlumno(false);
+      return () => controller.abort();
+    }
+
+    setCargandoAlumno(true);
+
+    api.get(`/alumnos/${idAlumnoSolicitado}/historial`, {
+      signal: controller.signal,
+    })
+      .then(({ data }) => {
+        if (
+          !data?.alumno ||
+          data.alumno.idAlumno !== idAlumnoSolicitado ||
+          !Array.isArray(data.responsables) ||
+          !Array.isArray(data.matriculas)
+        ) {
+          throw new Error('La información del estudiante no es válida.');
+        }
+
+        if (data.alumno.activo !== true) {
+          throw new Error(
+            'La ficha está archivada. Debe restaurarla antes de matricular.',
+          );
+        }
+
+        if (controller.signal.aborted) return;
+
+        const a = data.alumno;
+        setAlumno({
+          ...alumnoVacio,
+          nombreCompleto: a.nombreCompleto ?? '',
+          identidad: a.identidad ?? '',
+          fechaNacimiento: a.fechaNacimiento?.slice(0, 10) ?? '',
+          telefono: a.telefono ?? '',
+          direccion: a.direccion ?? '',
+        });
+
+        setEmergencia({
+          ...emergenciaVacia,
+          emergenciaNombre: a.emergenciaNombre ?? '',
+          emergenciaTelefono: a.emergenciaTelefono ?? '',
+          emergenciaDireccion: a.emergenciaDireccion ?? '',
+        });
+
+        const responsables = data.responsables.filter(
+          (r) => r.activo === true,
+        );
+
+        setResponsablesGuardados(responsables);
+        setMatriculasAnteriores(data.matriculas);
+        setSalud(saludVacia);
+
+        if (responsables.length > 0) {
+          setResponsable({
+            ...responsableVacio,
+            ...responsables[0],
+            fechaNacimiento:
+              responsables[0].fechaNacimiento?.slice(0, 10) ?? '',
+          });
+        } else {
+          setResponsable({ ...responsableVacio });
+        }
+        setIdAlumnoReutilizado(a.idAlumno);
+      })
+      .catch((errorSolicitud) => {
+        if (!controller.signal.aborted) {
+          setErrorAlumno(
+            errorSolicitud.response?.data?.message ||
+            (
+              errorSolicitud.message?.startsWith('La ficha') ||
+              errorSolicitud.message?.startsWith('La información')
+                ? errorSolicitud.message
+                : 'No se pudieron recuperar los datos del estudiante.'
+            ),
+          );
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setCargandoAlumno(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [parametroAlumno, idAlumnoSolicitado]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -120,15 +237,25 @@ export default function NuevaMatricula() {
 
     return () => controller.abort();
   }, [anioLectivo]);
-  const revision = validarFicha({
-    alumno,
-    salud,
-    emergencia,
-    matricula,
-    responsable,
-    anioLectivo,
-    cursos,
-  });
+  const revisarFichaActual = () => {
+    const resultado = validarFicha({
+      alumno,
+      salud,
+      emergencia,
+      matricula,
+      responsable,
+      anioLectivo,
+      cursos,
+    });
+
+    if (idAlumnoReutilizado) {
+      resultado.alumno = {};
+      resultado.emergencia = {};
+    }
+    return resultado;
+  };
+  const revision = revisarFichaActual();
+
   // Cada sección muestra sus errores tras pulsar "Continuar" en ella o "Guardar matrícula"
   const estaRevisada = (seccion) => intentos > 0 || revisadas.includes(seccion.id);
   const errores = Object.fromEntries(
@@ -183,15 +310,7 @@ export default function NuevaMatricula() {
     setIntentos((actual) => actual + 1);
     setErrorGuardado('');
 
-    const erroresActuales = validarFicha({
-      alumno,
-      salud,
-      emergencia,
-      matricula,
-      responsable,
-      anioLectivo,
-      cursos,
-    });
+    const erroresActuales = revisarFichaActual();
 
     if (contarErrores(erroresActuales) > 0) {
       // Se abre la primera sección con algo por corregir
@@ -209,12 +328,14 @@ export default function NuevaMatricula() {
     const payload = {
       anioLectivo: Number(anioLectivo),
 
-      alumno: {
-        ...alumno,
-      },
-      emergencia: {
-        ...emergencia,
-      },
+      ...(idAlumnoReutilizado
+        ? {
+            idAlumno: idAlumnoReutilizado,
+          }
+        : {
+            alumno: { ...alumno },
+            emergencia: { ...emergencia },
+          }),
       responsable: responsable.idResponsable
         ? { idResponsable: responsable.idResponsable, parentesco: responsable.parentesco }
         : responsable,
@@ -246,6 +367,30 @@ export default function NuevaMatricula() {
       setFichaGuardada(respuesta.data);
       setGuardada(true);
       setErrorGuardado('');
+      if (
+        parametroAlumno &&
+        (cargandoAlumno || !idAlumnoReutilizado || errorAlumno)
+      ) {
+        setErrorGuardado(
+          'No se pudieron verificar los datos del estudiante existente.',
+        );
+        return;
+      }
+
+      if (
+        idAlumnoReutilizado &&
+        matriculasAnteriores.some(
+          (m) =>
+            m.anio === Number(anioLectivo) &&
+            m.estado === 'VIGENTE',
+        )
+      ) {
+        setErrorGuardado(
+          'Este estudiante ya tiene una matrícula vigente en el año seleccionado. ' +
+          'Seleccione otro año lectivo en la barra superior.',
+        );
+        return;
+      }
     } catch (error) {
       const estado = error.response?.status;
       const mensajeServidor = error.response?.data?.message;
@@ -303,14 +448,109 @@ export default function NuevaMatricula() {
   };
 
   const contenidos = {
-    alumno: <DatosAlumno alumno={alumno} errores={errores.alumno} onCambiarAlumno={setAlumno} />,
+    alumno: idAlumnoReutilizado ? (
+      <>
+        <Alert severity="info" sx={{ mb: 2 }}>
+          Estos datos ya pertenecen al expediente del estudiante.
+          Se reutilizarán sin crear otra ficha.
+        </Alert>
+
+        <Box
+          component="fieldset"
+          disabled
+          sx={{
+            border: 0,
+            p: 0,
+            m: 0,
+            minWidth: 0,
+          }}
+        >
+          <DatosAlumno
+            alumno={alumno}
+            errores={{}}
+            onCambiarAlumno={setAlumno}
+          />
+        </Box>
+      </>
+    ) : (
+      <DatosAlumno
+        alumno={alumno}
+        errores={errores.alumno}
+        onCambiarAlumno={setAlumno}
+      />
+    ),
+
     salud: (
       <>
-        <DatosSalud salud={salud} errores={errores.salud} onCambiar={setSalud} />
-        <DatosEmergencia emergencia={emergencia} errores={errores.emergencia} onCambiar={setEmergencia} />
+        <DatosSalud
+          salud={salud}
+          errores={errores.salud}
+          onCambiar={setSalud}
+        />
+
+        {idAlumnoReutilizado ? (
+          <Alert severity="info" sx={{ mt: 2 }}>
+            Se conserva el contacto de emergencia guardado:
+            {' '}
+            {emergencia.emergenciaNombre || 'No registrado'}.
+            Los datos de salud se registrarán para la nueva matrícula.
+          </Alert>
+        ) : (
+          <DatosEmergencia
+            emergencia={emergencia}
+            errores={errores.emergencia}
+            onCambiar={setEmergencia}
+          />
+        )}
       </>
     ),
-    responsable: <DatosResponsable responsable={responsable} errores={errores.responsable} onCambiar={setResponsable} permitirBusqueda />,
+
+    responsable: (
+      <>
+        {idAlumnoReutilizado && responsablesGuardados.length > 0 && (
+          <Box sx={{ mb: 2 }}>
+            <Campo
+              label="Responsable registrado"
+              select
+              value={responsable.idResponsable ?? ''}
+              onChange={(e) => {
+                const elegido = responsablesGuardados.find(
+                  (r) =>
+                    String(r.idResponsable) ===
+                    String(e.target.value),
+                );
+
+                if (elegido) {
+                  setResponsable({
+                    ...responsableVacio,
+                    ...elegido,
+                    fechaNacimiento:
+                      elegido.fechaNacimiento?.slice(0, 10) ?? '',
+                  });
+                }
+              }}
+            >
+              {responsablesGuardados.map((r) => (
+                <MenuItem
+                  key={r.idResponsable}
+                  value={r.idResponsable}
+                >
+                  {r.nombreCompleto}
+                </MenuItem>
+              ))}
+            </Campo>
+          </Box>
+        )}
+
+        <DatosResponsable
+          responsable={responsable}
+          errores={errores.responsable}
+          onCambiar={setResponsable}
+          permitirBusqueda
+        />
+      </>
+    ),
+
     matricula: (
       <DatosMatricula
         matricula={matricula}
@@ -326,7 +566,7 @@ export default function NuevaMatricula() {
   return (
     <>
       <PageIntro
-        titulo="Registrar nueva matrícula"
+        titulo={idAlumnoReutilizado ? 'Matricular estudiante existente' : 'Registrar nueva matrícula'}
         descripcion="Complete la información solicitada. Los campos con asterisco son obligatorios."
       />
 
@@ -338,6 +578,39 @@ export default function NuevaMatricula() {
         onKeyDown={evitarEnvioConEnter}
         sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}
       >
+        {parametroAlumno && cargandoAlumno && (
+          <Alert severity="info">
+            Recuperando el expediente del estudiante...
+          </Alert>
+        )}
+
+        {errorAlumno && (
+          <Alert severity="error">
+            {errorAlumno}
+          </Alert>
+        )}
+
+        {idAlumnoReutilizado && (
+          <Alert severity="success">
+            Expediente existente recuperado correctamente.
+            Se utilizará el mismo estudiante, sin duplicar sus datos.
+            Seleccione el año de destino en la barra superior.
+          </Alert>
+        )}
+
+        {idAlumnoReutilizado &&
+          matriculasAnteriores.some(
+            (m) =>
+              m.anio === Number(anioLectivo) &&
+              m.estado === 'VIGENTE',
+          ) && (
+            <Alert severity="warning">
+              El estudiante ya tiene una matrícula vigente en
+              {` ${anioLectivo}`}. Seleccione otro año lectivo
+              disponible antes de guardar.
+            </Alert>
+        )}
+
         {cargandoCursos && (
           <Alert severity="info">
             Cargando cursos y secciones...

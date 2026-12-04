@@ -47,6 +47,111 @@ export class AlumnosService {
     });
   }
 
+  async historial(idAlumno: number) {
+    if (!Number.isSafeInteger(idAlumno) || idAlumno <= 0) {
+      throw new BadRequestException(
+        "El identificador del estudiante no es válido.",
+      );
+    }
+
+    const alumno = await this.prisma.alumno.findUnique({
+      where: { idAlumno },
+      select: {
+        idAlumno: true,
+        activo: true,
+        nombreCompleto: true,
+        identidad: true,
+        fechaNacimiento: true,
+        telefono: true,
+        direccion: true,
+        emergenciaNombre: true,
+        emergenciaDireccion: true,
+        emergenciaTelefono: true,
+
+        responsables: {
+          select: {
+            parentesco: true,
+            responsable: {
+              select: {
+                idResponsable: true,
+                activo: true,
+                nombreCompleto: true,
+                identidad: true,
+                telefonoFijo: true,
+                celular: true,
+                correo: true,
+                fechaNacimiento: true,
+                ocupacion: true,
+                direccion: true,
+                departamento: true,
+                municipio: true,
+                aldeaColonia: true,
+              },
+            },
+          },
+        },
+
+        matriculas: {
+          orderBy: [
+            { anio: "desc" },
+            { idMatricula: "desc" },
+          ],
+          select: {
+            idMatricula: true,
+            anio: true,
+            estado: true,
+            fechaMatricula: true,
+            jornada: true,
+            seccion: {
+              select: {
+                numero: true,
+                curso: {
+                  select: { codigo: true },
+                },
+                bachillerato: {
+                  select: { nombre: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!alumno) {
+      throw new NotFoundException(
+        "El estudiante no existe.",
+      );
+    }
+
+    const {
+      responsables,
+      matriculas,
+      ...datosAlumno
+    } = alumno;
+
+    return {
+      alumno: datosAlumno,
+
+      responsables: responsables.map((vinculo) => ({
+        ...vinculo.responsable,
+        parentesco: vinculo.parentesco,
+      })),
+
+      matriculas: matriculas.map((matricula) => ({
+        idMatricula: matricula.idMatricula,
+        anio: matricula.anio,
+        estado: matricula.estado,
+        fechaMatricula: matricula.fechaMatricula,
+        jornada: matricula.jornada,
+        curso: matricula.seccion.curso.codigo,
+        seccion: matricula.seccion.numero,
+        bachillerato:
+          matricula.seccion.bachillerato?.nombre ?? null,
+      })),
+    };
+  }
+
   async cambiarArchivo(idAlumno: number, archivado: unknown, idUsuario: number) {
     if (typeof archivado !== "boolean") {
       throw new BadRequestException("Indique si la ficha se debe archivar.");
