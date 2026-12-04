@@ -58,6 +58,7 @@ export class MatriculasService {
       orderBy: { idMatricula: "desc" },
       select: {
         idMatricula: true,
+        idAlumno: true,
         idSeccion: true,
         anio: true,
         estado: true,
@@ -127,6 +128,7 @@ export class MatriculasService {
 
       return {
         idMatricula: matricula.idMatricula,
+        idAlumno: matricula.idAlumno,
         idSeccion: matricula.idSeccion,
         nombre: matricula.alumno.nombreCompleto,
         identidad: matricula.alumno.identidad,

@@ -16,6 +16,14 @@ export class AlumnosController {
     return this.alumnos.buscar(consulta, estado);
   }
 
+  @Get(":id/historial")
+  @ApiOperation({
+    summary: "Consultar el historial y los datos guardados de un estudiante",
+  })
+  historial(@Param("id", ParseIntPipe) idAlumno: number) {
+    return this.alumnos.historial(idAlumno);
+  }
+
   @Patch(":id/archivo")
   cambiarArchivo(
     @Param("id", ParseIntPipe) id: number,

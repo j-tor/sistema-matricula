@@ -56,6 +56,9 @@ export default function BuscarMatriculas() {
   const [pendienteAnulacion, setPendienteAnulacion] = useState(null);
   const [anulando, setAnulando] = useState(false);
   const envioEnCurso = useRef(false);
+  const [historialAlumno, setHistorialAlumno] = useState(null);
+  const [cargandoHistorial, setCargandoHistorial] = useState(false);
+  const [errorHistorial, setErrorHistorial] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -122,6 +125,47 @@ export default function BuscarMatriculas() {
 
   const actual =
     resultados.find((m) => m.idMatricula === elegida) ?? resultados[0];
+
+  const idAlumnoActual = actual?.idAlumno;
+  useEffect(() => {
+    const controller = new AbortController();
+    setHistorialAlumno(null);
+    setErrorHistorial("");
+
+    if (!idAlumnoActual) {
+      setCargandoHistorial(false);
+      return () => controller.abort();
+    }
+    setCargandoHistorial(true);
+
+    api.get(`/alumnos/${idAlumnoActual}/historial`, {
+      signal: controller.signal,
+    })
+      .then(({ data }) => {
+        if (!data?.alumno || !Array.isArray(data.matriculas)) {
+          throw new Error("Respuesta inválida del servidor.");
+        }
+
+        if (!controller.signal.aborted) {
+          setHistorialAlumno(data);
+        }
+      })
+      .catch((errorSolicitud) => {
+        if (!controller.signal.aborted) {
+          setErrorHistorial(
+            errorSolicitud.response?.data?.message ||
+            "No se pudo consultar el historial del estudiante.",
+          );
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setCargandoHistorial(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [idAlumnoActual]);
 
   function solicitarAnulacion(matricula) {
     if (matricula.estado !== "VIGENTE") return;
@@ -452,16 +496,104 @@ export default function BuscarMatriculas() {
             </Typography>
 
             <EstadoChip estado={actual.estado} />
-
-            <Typography
+            <Box
               sx={{
-                color: "text.secondary",
-                fontSize: 12,
-                mt: 2,
+                mt: 2.5,
+                pt: 2,
+                borderTop: 1,
+                borderColor: "divider",
               }}
             >
-              El historial completo del estudiante se integrará próximamente.
-            </Typography>
+              <Typography
+                component="h4"
+                sx={{ fontWeight: 700, fontSize: 14, mb: 1.5 }}
+              >
+                Historial de matrículas
+              </Typography>
+
+              {cargandoHistorial && (
+                <Typography color="text.secondary" fontSize={12}>
+                  Cargando historial...
+                </Typography>
+              )}
+
+              {errorHistorial && (
+                <Alert severity="error" sx={{ mb: 1.5 }}>
+                  {errorHistorial}
+                </Alert>
+              )}
+
+              {historialAlumno?.matriculas.map((registro) => (
+                <Box
+                  key={registro.idMatricula}
+                  sx={{
+                    py: 1.25,
+                    borderBottom: 1,
+                    borderColor: "divider",
+                  }}
+                >
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 1,
+                    }}
+                  >
+                    <Typography sx={{ fontWeight: 700, fontSize: 13 }}>
+                      {registro.anio} · {registro.curso}-{registro.seccion}
+                    </Typography>
+
+                    <EstadoChip estado={registro.estado} />
+                  </Box>
+
+                  {registro.bachillerato && (
+                    <Typography color="text.secondary" fontSize={12}>
+                      {registro.bachillerato}
+                    </Typography>
+                  )}
+
+                  <Button
+                    size="small"
+                    sx={{ mt: 0.5, px: 0 }}
+                    onClick={() =>
+                      navigate(`/buscar-matriculas/${registro.idMatricula}`)
+                    }
+                  >
+                    Ver ficha
+                  </Button>
+                </Box>
+              ))}
+
+              {historialAlumno?.matriculas.length === 0 && (
+                <Typography color="text.secondary" fontSize={12}>
+                  Este estudiante todavía no tiene matrículas registradas.
+                </Typography>
+              )}
+
+              {historialAlumno?.alumno?.activo && (
+                <Button
+                  variant="contained"
+                  fullWidth
+                  size="small"
+                  sx={{ mt: 2 }}
+                  onClick={() =>
+                    navigate(
+                      `/nueva-matricula?alumno=${historialAlumno.alumno.idAlumno}`,
+                    )
+                  }
+                >
+                  Matricular en otro año
+                </Button>
+              )}
+
+              <Typography
+                color="text.secondary"
+                sx={{ fontSize: 11, mt: 1.5 }}
+              >
+                Para matricularlo en otro período, seleccione el año de destino en la barra superior.
+              </Typography>
+            </Box>
           </Tarjeta>
         )}
       </Box>
