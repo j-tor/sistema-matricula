@@ -7,6 +7,7 @@ import {
 } from "@nestjs/common";
 import { EstadoMatricula, NivelEducativo, Prisma } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
+import { matriculaListadoSelect } from "../reportes/consultas-seguras";
 import { validarEdicionFicha, validarNuevaMatricula } from "./validar-ficha";
 
 @Injectable()
@@ -56,35 +57,8 @@ export class MatriculasService {
         ...(estado ? { estado } : {}),
       },
       orderBy: { idMatricula: "desc" },
-      select: {
-        idMatricula: true,
-        idAlumno: true,
-        idSeccion: true,
-        anio: true,
-        estado: true,
-        alumno: {
-          select: {
-            nombreCompleto: true,
-            identidad: true,
-            fechaNacimiento: true,
-          },
-        },
-        seccion: {
-          select: {
-            numero: true,
-            curso: {
-              select: {
-                codigo: true,
-              },
-            },
-            bachillerato: {
-              select: {
-                nombre: true,
-              },
-            },
-          },
-        },
-      },
+      // Consulta segura: nunca trae los datos de salud (#47)
+      select: matriculaListadoSelect,
     });
 
     const [reloj] = await this.prisma.$queryRaw<
