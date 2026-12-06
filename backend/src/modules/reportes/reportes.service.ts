@@ -1,5 +1,6 @@
-﻿import { Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../../database/prisma.service";
+import { encargadoListadoSelect } from "./consultas-seguras";
 
 @Injectable()
 export class ReportesService {
@@ -10,20 +11,8 @@ export class ReportesService {
     const encargados = await this.prisma.responsable.findMany({
       where: { activo: true, alumnos: { some: estudiantesActivos } },
       orderBy: [{ nombreCompleto: "asc" }, { idResponsable: "asc" }],
-      select: {
-        idResponsable: true,
-        nombreCompleto: true,
-        celular: true,
-        telefonoFijo: true,
-        departamento: true,
-        municipio: true,
-        aldeaColonia: true,
-        alumnos: {
-          where: estudiantesActivos,
-          orderBy: [{ alumno: { nombreCompleto: "asc" } }, { idAlumno: "asc" }],
-          select: { parentesco: true, alumno: { select: { idAlumno: true, nombreCompleto: true } } },
-        },
-      },
+      // Consulta segura: nunca trae los datos de salud (#47)
+      select: encargadoListadoSelect(estudiantesActivos),
     });
 
     return encargados.map((encargado) => ({
