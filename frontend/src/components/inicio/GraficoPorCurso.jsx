@@ -3,17 +3,28 @@ import Typography from '@mui/material/Typography';
 import Tarjeta, { TarjetaEncabezado } from '../ui/Tarjeta';
 
 const ALTURA_MAXIMA = 185; // px de la barra más alta posible
-const ESCALA = [100, 75, 50, 25, 0];
+const DIVISIONES = 4;
 
-// Gráfico de barras: estudiantes matriculados por curso
-export default function GraficoPorCurso({ datos = [] }) {
-  const maximo = Math.max(ESCALA[0], ...datos.map((d) => d.estudiantes));
+// Gráfico de barras de estudiantes. Por defecto, agrupado por curso.
+export default function GraficoPorCurso({
+  datos = [],
+  campo = 'curso',
+  titulo = 'Estudiantes por curso',
+  descripcion = 'Distribución de matrículas vigentes',
+  vacio = 'Todavía no hay matrículas en este año.',
+  anchoBarra = 50,
+}) {
+  // La escala se ajusta a los datos y siempre se divide en números enteros
+  const mayor = Math.max(0, ...datos.map((d) => d.estudiantes));
+  const maximo = Math.max(DIVISIONES, Math.ceil(mayor / DIVISIONES) * DIVISIONES);
+  const escala = Array.from({ length: DIVISIONES + 1 }, (_, i) => maximo - (maximo / DIVISIONES) * i);
+  const sinDatos = mayor === 0;
 
   return (
     <Tarjeta sx={{ minHeight: 325 }}>
       <TarjetaEncabezado
-        titulo="Estudiantes por curso"
-        descripcion="Distribución de matrículas vigentes"
+        titulo={titulo}
+        descripcion={descripcion}
         extra={
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'text.secondary', fontSize: 11 }}>
             <Box component="i" sx={{ width: 8, height: 8, borderRadius: '2px', bgcolor: 'primary.main' }} />
@@ -33,11 +44,16 @@ export default function GraficoPorCurso({ datos = [] }) {
             fontSize: 10,
           }}
         >
-          {ESCALA.map((valor) => (
+          {escala.map((valor) => (
             <span key={valor}>{valor}</span>
           ))}
         </Box>
-        <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative' }}>
+          {sinDatos && (
+            <Typography sx={{ position: 'absolute', top: '40%', width: '100%', textAlign: 'center', fontSize: 13, color: 'text.secondary' }}>
+              {vacio}
+            </Typography>
+          )}
           <Box
             sx={{
               flex: 1,
@@ -49,8 +65,8 @@ export default function GraficoPorCurso({ datos = [] }) {
               background: 'repeating-linear-gradient(to bottom, transparent 0, transparent 51px, #EDF1F6 52px)',
             }}
           >
-            {datos.map(({ curso, estudiantes }) => (
-              <Box key={curso} sx={{ width: 50, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            {datos.map(({ [campo]: etiqueta, estudiantes }) => (
+              <Box key={etiqueta} sx={{ width: anchoBarra, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                 <Typography sx={{ fontWeight: 700, fontSize: 11, mb: 0.625 }}>{estudiantes}</Typography>
                 <Box
                   sx={{
@@ -64,9 +80,14 @@ export default function GraficoPorCurso({ datos = [] }) {
             ))}
           </Box>
           <Box sx={{ height: 25, display: 'flex', justifyContent: 'space-around', alignItems: 'center' }}>
-            {datos.map(({ curso }) => (
-              <Typography key={curso} sx={{ width: 50, textAlign: 'center', fontSize: 11, fontWeight: 700, color: 'text.secondary' }}>
-                {curso}
+            {datos.map(({ [campo]: etiqueta }) => (
+              <Typography
+                key={etiqueta}
+                noWrap
+                title={etiqueta}
+                sx={{ width: anchoBarra, textAlign: 'center', fontSize: 11, fontWeight: 700, color: 'text.secondary' }}
+              >
+                {etiqueta}
               </Typography>
             ))}
           </Box>
