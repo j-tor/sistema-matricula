@@ -1,110 +1,202 @@
-require('reflect-metadata');
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
-const { Controller, Get, Module, BadRequestException } = require('@nestjs/common');
-const { NestFactory } = require('@nestjs/core');
-const { Prisma } = require('@prisma/client');
-const { AppModule } = require('../dist/app.module');
-const { DatabaseModule } = require('../dist/database/database.module');
-const { PrismaService } = require('../dist/database/prisma.service');
-const { AniosLectivosModule } = require('../dist/modules/anios-lectivos/anios-lectivos.module');
-const { AnioLectivoPipe } = require('../dist/modules/anios-lectivos/anio-lectivo.pipe');
+require("reflect-metadata");
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const {
+  Controller,
+  Get,
+  Module,
+  BadRequestException,
+} = require("@nestjs/common");
+const { NestFactory } = require("@nestjs/core");
+const { Prisma } = require("@prisma/client");
+
+const { AppModule } = require("../dist/app.module");
+const { DatabaseModule } = require("../dist/database/database.module");
+const { PrismaService } = require("../dist/database/prisma.service");
+const {
+  AniosLectivosModule,
+} = require("../dist/modules/anios-lectivos/anios-lectivos.module");
+const {
+  RelojOficialService,
+} = require("../dist/modules/anios-lectivos/reloj-oficial.service");
+const {
+  AnioLectivoPipe,
+} = require("../dist/modules/anios-lectivos/anio-lectivo.pipe");
 const {
   MENSAJE_ANIO_FUTURO,
   obtenerAnioActual,
   validarAnioLectivo,
-} = require('../dist/modules/anios-lectivos/anio-lectivo.regla');
+} = require("../dist/modules/anios-lectivos/anio-lectivo.regla");
 
-// Simula la conexión para que las pruebas no dependan de PostgreSQL.
-PrismaService.prototype.$connect = async () => {};
-PrismaService.prototype.$disconnect = async () => {};
+const ANIO_OFICIAL_SIMULADO = 2040;
 
-const ANIO_ACTUAL = 2040;
-const consultarAnio = async (consulta) => {
-  assert.ok(consulta.join('').includes("now() AT TIME ZONE 'America/Tegucigalpa'"));
-  return [{ anio: ANIO_ACTUAL }];
-};
+async function consultarAnioSimulado(fragmentos) {
+  const sql = fragmentos.join("");
 
-function esErrorAnioFuturo(error) {
-  return error instanceof BadRequestException && error.message === MENSAJE_ANIO_FUTURO;
+  assert.match(sql, /reloj_anio_oficial/);
+  assert.doesNotMatch(sql, /now\(\)/i);
+
+  return [{ anio: ANIO_OFICIAL_SIMULADO }];
 }
 
-test('el año actual se consulta en PostgreSQL con la zona de Honduras', async () => {
-  assert.equal(await obtenerAnioActual({ $queryRaw: consultarAnio }), ANIO_ACTUAL);
+function aislarAplicacion(app) {
+  const prisma = app.get(PrismaService);
+
+  prisma.onModuleInit = async () => {};
+  prisma.onModuleDestroy = async () => {};
+
+  app.get(RelojOficialService).onModuleInit = async () => {};
+
+  return prisma;
+}
+
+test("obtiene el año oficial desde PostgreSQL, sin usar now()", async () => {
+  const anio = await obtenerAnioActual({
+    $queryRaw: consultarAnioSimulado,
+  });
+
+  assert.equal(anio, ANIO_OFICIAL_SIMULADO);
 });
 
-test('se aceptan el año actual y los anteriores', () => {
-  assert.equal(validarAnioLectivo(ANIO_ACTUAL, ANIO_ACTUAL), ANIO_ACTUAL);
-  assert.equal(validarAnioLectivo(ANIO_ACTUAL - 1, ANIO_ACTUAL), ANIO_ACTUAL - 1);
-  assert.equal(validarAnioLectivo(2000, ANIO_ACTUAL), 2000);
+test("sin año verificado responde 503", async () => {
+  await assert.rejects(
+    obtenerAnioActual({
+      $queryRaw: async () => [],
+    }),
+    (error) => error.getStatus() === 503,
+  );
 });
 
-test('se rechaza un año futuro con «No se permiten años lectivos futuros»', () => {
-  assert.throws(() => validarAnioLectivo(ANIO_ACTUAL + 1, ANIO_ACTUAL), esErrorAnioFuturo);
-  assert.throws(() => validarAnioLectivo(ANIO_ACTUAL + 10, ANIO_ACTUAL), esErrorAnioFuturo);
+test("permite años anteriores y el actual; rechaza los futuros", () => {
+  assert.equal(validarAnioLectivo(2039, 2040), 2039);
+  assert.equal(validarAnioLectivo(2040, 2040), 2040);
+
+  assert.throws(
+    () => validarAnioLectivo(2041, 2040),
+    (error) =>
+      error instanceof BadRequestException &&
+      error.message === MENSAJE_ANIO_FUTURO,
+  );
 });
 
-test('el pipe convierte el texto a número y aplica la regla', async () => {
-  const pipe = new AnioLectivoPipe({ $queryRaw: consultarAnio });
-  assert.equal(await pipe.transform(String(ANIO_ACTUAL)), ANIO_ACTUAL);
-  assert.equal(await pipe.transform(ANIO_ACTUAL - 1), ANIO_ACTUAL - 1);
-  await assert.rejects(() => pipe.transform(String(ANIO_ACTUAL + 1)), esErrorAnioFuturo);
-  for (const invalido of ['abc', '', '2025.5', null, undefined]) {
-    await assert.rejects(() => pipe.transform(invalido), /número entero/);
+test("el pipe valida el formato, sin impedir crear años futuros en el catálogo", () => {
+  const pipe = new AnioLectivoPipe();
+
+  assert.equal(pipe.transform("2040"), 2040);
+  assert.equal(pipe.transform("2041"), 2041);
+
+  for (const valor of ["abc", "", "2040.5", null, undefined]) {
+    assert.throws(() => pipe.transform(valor), /número entero/);
   }
 });
 
-test('GET /api/anios-lectivos/actual devuelve el año de PostgreSQL', async () => {
-  const app = await NestFactory.create(AppModule, { logger: false });
-  app.get(PrismaService).$queryRaw = consultarAnio;
-  app.get(PrismaService).sesion.findFirst = async () => ({ usuario: { idUsuario: 1 } });
-  await app.listen(0, '127.0.0.1');
+test("la API devuelve el año oficial y permite consultar el catálogo futuro", async () => {
+  const app = await NestFactory.create(AppModule, {
+    logger: false,
+  });
+
+  const prisma = aislarAplicacion(app);
+
+  prisma.$queryRaw = consultarAnioSimulado;
+
+  prisma.sesion.findFirst = async () => ({
+    usuario: { idUsuario: 1 },
+  });
+
+  prisma.anioLectivo.findUnique = async ({ where }) => ({
+    anio: where.anio,
+    activo: true,
+  });
+
+  await app.listen(0, "127.0.0.1");
+
   try {
-    const url = `${await app.getUrl()}/api/anios-lectivos/actual`;
-    assert.equal((await fetch(url)).status, 401);
-    const respuesta = await fetch(url, { headers: { Authorization: 'Bearer ' + 'A'.repeat(43) } });
-    assert.equal(respuesta.status, 200);
-    assert.deepEqual(await respuesta.json(), { anioActual: ANIO_ACTUAL });
-    const futuro = await fetch(url.replace('/actual', '/' + (ANIO_ACTUAL + 1)), {
-      headers: { Authorization: 'Bearer ' + 'A'.repeat(43) },
+    const url = `${await app.getUrl()}/api/anios-lectivos`;
+
+    assert.equal((await fetch(`${url}/actual`)).status, 401);
+
+    const headers = {
+      Authorization: "Bearer " + "A".repeat(43),
+    };
+
+    const actual = await fetch(`${url}/actual`, {
+      headers,
     });
-    assert.equal(futuro.status, 400);
-    assert.equal((await futuro.json()).message, MENSAJE_ANIO_FUTURO);
+
+    assert.equal(actual.status, 200);
+
+    assert.deepEqual(await actual.json(), {
+      anioActual: ANIO_OFICIAL_SIMULADO,
+    });
+
+    const futuro = await fetch(`${url}/2041`, {
+      headers,
+    });
+
+    assert.equal(futuro.status, 200);
+
+    assert.deepEqual(await futuro.json(), {
+      anio: 2041,
+      activo: true,
+    });
   } finally {
     await app.close();
   }
 });
 
-test('el rechazo de la base de datos se responde como 400 con el mensaje', async () => {
+test("el error de año futuro del trigger se traduce a HTTP 400", async () => {
   const errorTrigger = new Prisma.PrismaClientUnknownRequestError(
     `PostgresError { code: "23514", message: "${MENSAJE_ANIO_FUTURO}" }`,
-    { clientVersion: Prisma.prismaVersion.client },
+    {
+      clientVersion: Prisma.prismaVersion.client,
+    },
   );
 
-  // Controlador de prueba que simula el error del trigger y otro error cualquiera
   class PruebaController {
-    trigger() { throw errorTrigger; }
-    otro() { throw new Error('otro error'); }
+    trigger() {
+      throw errorTrigger;
+    }
+
+    otro() {
+      throw new Error("otro error");
+    }
   }
-  for (const ruta of ['trigger', 'otro']) {
-    const descriptor = Object.getOwnPropertyDescriptor(PruebaController.prototype, ruta);
+
+  for (const ruta of ["trigger", "otro"]) {
+    const descriptor = Object.getOwnPropertyDescriptor(
+      PruebaController.prototype,
+      ruta,
+    );
+
     Get(ruta)(PruebaController.prototype, ruta, descriptor);
   }
-  Controller('prueba')(PruebaController);
+
+  Controller("prueba")(PruebaController);
 
   class PruebaModule {}
-  Module({ imports: [DatabaseModule, AniosLectivosModule], controllers: [PruebaController] })(PruebaModule);
 
-  const app = await NestFactory.create(PruebaModule, { logger: false });
-  await app.listen(0, '127.0.0.1');
-  const base = await app.getUrl();
+  Module({
+    imports: [DatabaseModule, AniosLectivosModule],
+    controllers: [PruebaController],
+  })(PruebaModule);
+
+  const app = await NestFactory.create(PruebaModule, {
+    logger: false,
+  });
+
+  aislarAplicacion(app);
+
+  await app.listen(0, "127.0.0.1");
+
   try {
+    const base = await app.getUrl();
+
     const rechazo = await fetch(`${base}/prueba/trigger`);
+
     assert.equal(rechazo.status, 400);
-    assert.deepEqual(await rechazo.json(), {
-      statusCode: 400, message: MENSAJE_ANIO_FUTURO, error: 'Bad Request',
-    });
-    // Los demás errores siguen respondiendo 500
+
+    assert.equal((await rechazo.json()).message, MENSAJE_ANIO_FUTURO);
+
     assert.equal((await fetch(`${base}/prueba/otro`)).status, 500);
   } finally {
     await app.close();
