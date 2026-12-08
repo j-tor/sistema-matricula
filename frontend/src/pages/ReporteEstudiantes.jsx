@@ -402,8 +402,9 @@ export default function ReporteEstudiantes() {
       celda: (m) => (
         <AccionesEstudiante
           nombre={m.nombre}
-          onVer={() => navigate(`/buscar-matriculas/${m.idMatricula}`)}
-          onAccion={pendiente}
+          onVer={() => navigate(`/reportes/estudiantes/${m.idMatricula}`) }
+          onEditar={() => navigate(`/reportes/estudiantes/${m.idMatricula}/editar`) }
+          editable={m.estado === "VIGENTE"}
           onCambiarSeccion={() => solicitarCambioSeccion(m)}
           onRetirar={() => solicitarRetiro(m)}
           cambiando={cambiandoSeccion}

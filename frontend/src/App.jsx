@@ -10,6 +10,7 @@ import CursosSecciones from "./pages/CursosSecciones";
 import FichaMatricula from "./pages/FichaMatricula";
 import ReporteEstudiantes from "./pages/ReporteEstudiantes";
 import ReporteEncargados from "./pages/ReporteEncargados";
+import EditarMatricula from "./pages/EditarMatricula";
 
 function App() {
   return (
@@ -23,10 +24,13 @@ function App() {
             <Route path="/nueva-matricula" element={<NuevaMatricula />} />
             <Route path="/buscar-matriculas" element={<BuscarMatriculas />} />
             <Route path="/buscar-matriculas/:id" element={<FichaMatricula />} />
+            <Route path="/buscar-matriculas/:id/editar" element={<EditarMatricula />} />
             <Route path="/cursos-secciones" element={<CursosSecciones />} />
             <Route path="/reportes" element={<Navigate to="/reportes/estudiantes" replace />} />
             <Route path="/reportes/estudiantes" element={<ReporteEstudiantes />} />
             <Route path="/reportes/encargados" element={<ReporteEncargados />} />
+            <Route path="/reportes/estudiantes/:id" element={<FichaMatricula />} />
+            <Route path="/reportes/estudiantes/:id/editar" element={<EditarMatricula />} />
           </Route>
         </Route>
       </Routes>

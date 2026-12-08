@@ -423,6 +423,7 @@ export class MatriculasService {
       where: { idMatricula },
       select: {
         idMatricula: true,
+        estado : true,
         anio: true,
         fechaMatricula: true,
         jornada: true,
@@ -451,9 +452,13 @@ export class MatriculasService {
                 responsable: {
                   select: {
                     idResponsable: true,
+                    activo: true,
                     nombreCompleto: true,
                     identidad: true,
+                    telefonoFijo: true,
                     celular: true,
+                    correo: true,
+                    fechaNacimiento: true,
                     ocupacion: true,
                     direccion: true,
                     departamento: true,
@@ -488,9 +493,31 @@ export class MatriculasService {
       return await this.prisma.conAuditoria(idUsuario, async (tx) => {
         const matricula = await tx.matricula.findUnique({
           where: { idMatricula },
-          select: { idAlumno: true },
+          select: {
+            idAlumno: true,
+            estado: true,
+            alumno: {
+              select: { activo: true },
+            },
+          },
         });
-        if (!matricula) throw new NotFoundException("La matrícula no existe.");
+
+        if (!matricula) {
+          throw new NotFoundException("La matrícula no existe.");
+        }
+
+        if (!matricula.alumno.activo) {
+          throw new ConflictException(
+            "La ficha está archivada. Restáurela antes de editarla.",
+          );
+        }
+
+        if (matricula.estado !== EstadoMatricula.VIGENTE) {
+          throw new ConflictException(
+            "Solo se pueden editar matrículas vigentes.",
+          );
+        }
+
         const { idAlumno } = matricula;
 
         if (datos.idResponsable !== undefined && datos.responsable) {
@@ -511,6 +538,11 @@ export class MatriculasService {
           const responsable = await tx.responsable.findUniqueOrThrow({
             where: { idResponsable },
           });
+          if (!responsable.activo) {
+            throw new ConflictException(
+              "El responsable está desactivado.",
+            );
+          }
           const hayCambios = Object.entries(datos.responsable).some(
             ([campo, valor]) => {
               const anterior = responsable[campo as keyof typeof responsable];
@@ -526,12 +558,31 @@ export class MatriculasService {
               where: { idResponsable, idAlumno: { not: idAlumno } },
             });
             if (otrosAlumnos > 0 && !datos.confirmarResponsableCompartido) {
+              const relaciones = await tx.alumnoResponsable.findMany({
+                where: {
+                  idResponsable,
+                  idAlumno: { not: idAlumno },
+                },
+                select: {
+                  alumno: {
+                    select: {
+                      idAlumno: true,
+                      nombreCompleto: true,
+                    },
+                  },
+                },
+                orderBy: {
+                  idAlumno: "asc",
+                },
+              });
+
               throw new ConflictException({
                 statusCode: 409,
                 codigo: "RESPONSABLE_COMPARTIDO",
                 message:
                   "El responsable está vinculado a otros alumnos. Confirme el cambio antes de guardar.",
                 otrosAlumnos,
+                alumnosAfectados: relaciones.map(({ alumno }) => alumno),
               });
             }
             await tx.responsable.update({

@@ -8,6 +8,8 @@ export default function BarraGuardar({
   guardando = false,
   guardada = false,
   modoEdicion = false,
+  rutaCancelar = "/",
+  sinCambios = false,
 }) {
   const tieneErrores = pendientes > 0;
 
@@ -42,12 +44,18 @@ export default function BarraGuardar({
           }}
         >
           {guardada
-            ? "Matrícula registrada correctamente"
+            ? modoEdicion
+              ? "Ficha actualizada correctamente"
+              : "Matrícula registrada correctamente"
             : guardando
               ? "Guardando información..."
               : tieneErrores
-                ? "No se puede guardar la matrícula"
-                : "Revise los datos antes de guardar"}
+                ? modoEdicion
+                  ? "No se pueden guardar los cambios"
+                  : "No se puede guardar la matrícula"
+                : modoEdicion && sinCambios
+                  ? "No hay cambios pendientes"
+                  : "Revise los datos antes de guardar"}
         </Typography>
 
         <Typography
@@ -57,17 +65,28 @@ export default function BarraGuardar({
             mt: 0.25,
           }}
         >
-          {guardada && "El registro se guardó correctamente."}
+          {guardada &&
+            (modoEdicion
+              ? "Los cambios se guardaron correctamente."
+              : "El registro se guardó correctamente.")}
+
           {!guardada &&
             guardando &&
-            "Espere mientras se registra la matrícula."}
+            (modoEdicion
+              ? "Espere mientras se actualiza la ficha."
+              : "Espere mientras se registra la matrícula.")}
+
           {!guardada &&
             !guardando &&
             pendientes === 0 &&
-            "La matrícula quedará registrada como vigente."}
+            (modoEdicion
+              ? "Solo se actualizarán los datos que haya modificado."
+              : "La matrícula quedará registrada como vigente.")}
+
           {!guardando &&
             pendientes === 1 &&
             "Falta corregir 1 campo marcado en rojo."}
+
           {!guardando &&
             pendientes > 1 &&
             `Faltan por corregir ${pendientes} campos marcados en rojo.`}
@@ -75,14 +94,14 @@ export default function BarraGuardar({
       </Box>
 
       <Box sx={{ display: "flex", gap: 1.25 }}>
-        <Button component={Link} to="/" variant="outlined" disabled={guardando}>
+        <Button component={Link} to={rutaCancelar} variant="outlined" disabled={guardando}>
           Cancelar
         </Button>
 
         <Button
           type="submit"
           variant="contained"
-          disabled={guardando || guardada}
+          disabled={guardando || guardada || sinCambios}
         >
           {guardando
             ? "Guardando..."

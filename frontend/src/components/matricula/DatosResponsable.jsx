@@ -38,7 +38,7 @@ const sinSeleccion = (
   </MenuItem>
 );
 
-export default function DatosResponsable({ responsable, errores = {}, onCambiar, permitirBusqueda = false }) {
+export default function DatosResponsable({ responsable, errores = {}, onCambiar, permitirBusqueda = false, modoEdicion = false }) {
   const [buscando, setBuscando] = useState(false);
   const [errorBusqueda, setErrorBusqueda] = useState('');
 
@@ -75,17 +75,41 @@ export default function DatosResponsable({ responsable, errores = {}, onCambiar,
     slotProps: { htmlInput: { maxLength: maximo } },
   });
 
-  if (responsable.idResponsable) {
+  if (responsable.idResponsable && !modoEdicion) {
     return (
       <Box sx={rejilla(2)}>
         <Typography>{responsable.nombreCompleto} · {responsable.identidad}</Typography>
-        <Campo label="Parentesco" select required value={responsable.parentesco}
-          onChange={cambiar('parentesco')} {...marcar(errores.parentesco)} slotProps={listaVaciaVisible}>
-          {sinSeleccion}
-          {Object.entries(PARENTESCOS).map(([valor, etiqueta]) => (
-            <MenuItem key={valor} value={valor}>{etiqueta}</MenuItem>
-          ))}
-        </Campo>
+        {modoEdicion ? (
+          <Campo
+            label="Parentesco"
+            required
+            value={PARENTESCOS[responsable.parentesco] ?? ""}
+            {...marcar(errores.parentesco)}
+            slotProps={{
+              input: {
+                readOnly: true,
+              },
+            }}
+            ayuda="Para cambiar el parentesco, utilice la gestión de responsables."
+          />
+        ) : (
+          <Campo
+            label="Parentesco"
+            select
+            required
+            value={responsable.parentesco}
+            {...marcar(errores.parentesco)}
+            onChange={cambiar("parentesco")}
+            slotProps={listaVaciaVisible}
+          >
+            {sinSeleccion}
+            {Object.entries(PARENTESCOS).map(([valor, etiqueta]) => (
+              <MenuItem key={valor} value={valor}>
+                {etiqueta}
+              </MenuItem>
+            ))}
+          </Campo>
+        )}
         <Button onClick={() => onCambiar({ ...responsableVacio })}>Quitar selección</Button>
       </Box>
     );
@@ -120,9 +144,30 @@ export default function DatosResponsable({ responsable, errores = {}, onCambiar,
             </MenuItem>
           ))}
         </Campo>
-        <Campo label="N.º de identidad" placeholder="0000-0000-00000" required disabled={buscando} {...texto('identidad', 20)} {...marcar(errores.identidad)} />
-        <Campo label="Teléfono fijo" type="tel" placeholder="0000-0000" {...texto('telefonoFijo', 20)} {...marcar(errores.telefonoFijo)} />
-        <Campo label="Celular" type="tel" placeholder="0000-0000" required {...texto('celular', 20)} {...marcar(errores.celular)} />
+        <Campo
+          label="N.º de identidad"
+          placeholder="0000-0000-00000"
+          required
+          {...texto("identidad", 20)}
+          {...marcar(errores.identidad)}
+        />
+
+        <Campo
+          label="Teléfono fijo"
+          type="tel"
+          placeholder="0000-0000"
+          {...texto("telefonoFijo", 20)}
+          {...marcar(errores.telefonoFijo)}
+        />
+
+        <Campo
+          label="Celular"
+          type="tel"
+          placeholder="0000-0000"
+          required
+          {...texto("celular", 20)}
+          {...marcar(errores.celular)}
+        />
         <Campo
           label="Correo electrónico"
           type="email"
