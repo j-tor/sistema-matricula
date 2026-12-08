@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams, } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import MenuItem from '@mui/material/MenuItem';
 import Campo from '../components/ui/Campo';
@@ -80,6 +80,8 @@ function adaptarFicha(registro, vinculo) {
 
 export default function FichaMatricula() {
   const { id } = useParams();
+  const { pathname } = useLocation();
+  const rutaVolver = pathname.startsWith('/reportes/estudiantes/') ? '/reportes/estudiantes' : '/buscar-matriculas';
   const [parametros] = useSearchParams();
   const ejemplo = parametros.get('ejemplo') === '1';
   const [carga, setCarga] = useState(null);
@@ -105,7 +107,16 @@ export default function FichaMatricula() {
   const muestra = ejemplo ? matriculasEjemplo.find((fila) => String(fila.idMatricula) === id) : null;
   const datos = muestra ? { m: muestra, ficha: fichaEjemplo(muestra) } : registro && !ejemplo ? adaptarFicha(registro, vinculo) : null;
 
-  const volver = <Button component={Link} to="/buscar-matriculas" variant="outlined" startIcon={<ArrowBackIcon />}>Volver</Button>;
+  const volver = (
+    <Button
+      component={Link}
+      to={rutaVolver}
+      variant="outlined"
+      startIcon={<ArrowBackIcon />}
+    >
+      Volver
+    </Button>
+  );
   if (!datos) {
     const error = ejemplo || (carga?.id === id && carga.error);
     return (

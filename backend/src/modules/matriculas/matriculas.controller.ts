@@ -139,7 +139,7 @@ export class MatriculasController {
   }
 
   @Get(":id/ficha")
-  @ApiOperation({ summary: "Consultar una ficha individual de matrícula para impresión" })
+  @ApiOperation({ summary: "Consultar una ficha individual de matrícula para impresión y edición" })
   ficha(@Param("id", ParseIntPipe) idMatricula: number) {
     return this.matriculasService.ficha(idMatricula);
   }

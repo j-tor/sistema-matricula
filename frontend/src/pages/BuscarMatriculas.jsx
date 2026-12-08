@@ -21,7 +21,6 @@ import GestionArchivo from "../components/matricula/GestionArchivo";
 import EstadoChip from "../components/listados/EstadoChip";
 import FiltroLista from "../components/listados/FiltroLista";
 import TablaDatos from "../components/listados/TablaDatos";
-import usePendiente from "../components/listados/usePendiente";
 import {
   ESTADOS,
   normalizar,
@@ -46,7 +45,6 @@ const sinFiltros = {
 export default function BuscarMatriculas() {
   const navigate = useNavigate();
   const { anioLectivo } = useOutletContext();
-  const { pendiente, avisoPendiente } = usePendiente();
   const [matriculas, setMatriculas] = useState([]);
   const [filtro, setFiltro] = useState(sinFiltros);
   const [elegida, setElegida] = useState(null);
@@ -293,7 +291,10 @@ export default function BuscarMatriculas() {
             <IconButton
               size="small"
               aria-label={`Editar la ficha de ${m.nombre}`}
-              onClick={() => pendiente("Editar la ficha")}
+              disabled={m.estado !== "VIGENTE"}
+              onClick={() =>
+                navigate(`/buscar-matriculas/${m.idMatricula}/editar`)
+              }
             >
               <EditOutlinedIcon fontSize="small" />
             </IconButton>
@@ -617,8 +618,6 @@ export default function BuscarMatriculas() {
         }}
         onConfirmar={confirmarAnulacion}
       />
-
-      {avisoPendiente}
     </>
   );
 }

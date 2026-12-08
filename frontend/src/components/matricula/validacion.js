@@ -354,3 +354,139 @@ export const marcar = (mensaje) => ({
   error: Boolean(mensaje),
   helperText: mensaje || undefined,
 });
+
+export const validarEdicionFicha = ({
+  alumno,
+  responsable,
+  originalResponsable,
+}) => {
+  const errores = {
+    alumno: requeridos(alumno, [
+      "nombreCompleto",
+      "identidad",
+      "fechaNacimiento",
+    ]),
+    responsable: responsable
+      ? {
+          ...requeridos(responsable, [
+            "nombreCompleto",
+            "identidad",
+            "celular",
+          ]),
+          ...requeridos(
+            responsable,
+            ["parentesco"],
+            MENSAJES.seleccion,
+          ),
+        }
+      : {},
+  };
+
+  validarFormato(
+    alumno, errores.alumno,
+    "nombreCompleto", FORMATO_NOMBRE, MENSAJES.nombre,
+  );
+
+  validarFormato(
+    alumno, errores.alumno,
+    "identidad", FORMATO_IDENTIDAD, MENSAJES.identidad,
+  );
+
+  validarFormato(
+    alumno, errores.alumno,
+    "telefono", FORMATO_TELEFONO, MENSAJES.telefono,
+  );
+
+  if (
+    alumno.fechaNacimiento &&
+    calcularEdad(alumno.fechaNacimiento) === null
+  ) {
+    errores.alumno.fechaNacimiento = MENSAJES.fecha;
+  }
+
+  validarLongitudes(
+    alumno,
+    errores.alumno,
+    LONGITUDES.alumno,
+  );
+
+  if (responsable) {
+    validarFormato(
+      responsable, errores.responsable,
+      "nombreCompleto", FORMATO_NOMBRE, MENSAJES.nombre,
+    );
+
+    validarFormato(
+      responsable, errores.responsable,
+      "identidad", FORMATO_IDENTIDAD, MENSAJES.identidad,
+    );
+
+    validarFormato(
+      responsable, errores.responsable,
+      "telefonoFijo", FORMATO_TELEFONO, MENSAJES.telefono,
+    );
+
+    validarFormato(
+      responsable, errores.responsable,
+      "celular", FORMATO_TELEFONO, MENSAJES.telefono,
+    );
+
+    validarFormato(
+      responsable, errores.responsable,
+      "correo", FORMATO_CORREO, MENSAJES.correo,
+    );
+    validarOpcion(
+      responsable,
+      errores.responsable,
+      "parentesco",
+      ["MADRE", "PADRE", "TUTOR", "OTRO"],
+      MENSAJES.parentesco,
+    );
+
+    if (
+      responsable.fechaNacimiento &&
+      calcularEdad(responsable.fechaNacimiento) === null
+    ) {
+      errores.responsable.fechaNacimiento = MENSAJES.fecha;
+    }
+
+    if (
+      originalResponsable?.identidad &&
+      !responsable.identidad
+    ) {
+      errores.responsable.identidad =
+        "No puede borrar la identidad del responsable.";
+    }
+
+    if (
+      originalResponsable?.celular &&
+      !responsable.celular
+    ) {
+      errores.responsable.celular =
+        "No puede borrar el celular del responsable.";
+    }
+
+    validarOpcion(
+      responsable, errores.responsable,
+      "departamento", DEPARTAMENTOS, MENSAJES.departamento,
+    );
+
+    if (MUNICIPIOS[responsable.departamento]) {
+      validarOpcion(
+        responsable,
+        errores.responsable,
+        "municipio",
+        MUNICIPIOS[responsable.departamento],
+        MENSAJES.municipio,
+      );
+    }
+
+    validarLongitudes(
+      responsable,
+      errores.responsable,
+      LONGITUDES.responsable,
+    );
+  }
+
+  return errores;
+};

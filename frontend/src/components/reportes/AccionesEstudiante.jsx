@@ -9,18 +9,14 @@ import MoreVertIcon from "@mui/icons-material/MoreVert";
 export default function AccionesEstudiante({
   nombre,
   onVer,
-  onAccion,
+  onEditar,
+  editable = true,
   onCambiarSeccion,
   onRetirar,
   cambiando = false,
   retirando = false,
 }) {
   const [ancla, setAncla] = useState(null);
-
-  const elegir = (accion) => {
-    setAncla(null);
-    onAccion(accion);
-  };
 
   const solicitarCambio = () => {
     setAncla(null);
@@ -57,7 +53,13 @@ export default function AccionesEstudiante({
         open={Boolean(ancla)}
         onClose={() => setAncla(null)}
       >
-        <MenuItem onClick={() => elegir("Editar matrícula")}>
+        <MenuItem
+          disabled={!editable}
+          onClick={() => {
+            setAncla(null);
+            onEditar();
+          }}
+        >
           Editar matrícula
         </MenuItem>
 
