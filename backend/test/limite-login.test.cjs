@@ -6,6 +6,7 @@ const { AppModule } = require('../dist/app.module');
 const { PrismaService } = require('../dist/database/prisma.service');
 const { AutenticacionService } = require('../dist/modules/autenticacion/autenticacion.service');
 const { LimiteLoginService } = require('../dist/modules/autenticacion/limite-login.service');
+const { RelojOficialService } = require('../dist/modules/anios-lectivos/reloj-oficial.service');
 
 PrismaService.prototype.$connect = async () => {};
 PrismaService.prototype.$disconnect = async () => {};
@@ -30,6 +31,7 @@ test('el límite por IP cubre intentos repartidos entre distintas cuentas', () =
 test('el login responde 429 con Retry-After antes de verificar más credenciales', async () => {
   const { UnauthorizedException } = require('@nestjs/common');
   const app = await NestFactory.create(AppModule, { logger: false });
+  app.get(RelojOficialService).onModuleInit = async () => {};
   let verificaciones = 0;
   app.get(AutenticacionService).iniciarSesion = async () => {
     verificaciones++;
