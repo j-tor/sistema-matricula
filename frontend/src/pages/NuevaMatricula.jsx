@@ -310,6 +310,36 @@ export default function NuevaMatricula() {
     setIntentos((actual) => actual + 1);
     setErrorGuardado('');
 
+    if (
+      parametroAlumno &&
+      (
+        cargandoAlumno ||
+        !idAlumnoReutilizado ||
+        idAlumnoReutilizado !== idAlumnoSolicitado ||
+        errorAlumno
+      )
+    ) {
+      setErrorGuardado(
+        'No se pudieron verificar los datos del estudiante existente.',
+      );
+      return;
+    }
+
+    if (
+      idAlumnoReutilizado &&
+      matriculasAnteriores.some(
+        (m) =>
+          Number(m.anio) === Number(anioLectivo) &&
+          m.estado === 'VIGENTE',
+      )
+    ) {
+      setErrorGuardado(
+        'Este estudiante ya tiene una matrícula vigente en el año seleccionado. ' +
+        'Seleccione otro año lectivo en la barra superior.',
+      );
+      return;
+    }
+
     const erroresActuales = revisarFichaActual();
 
     if (contarErrores(erroresActuales) > 0) {
@@ -367,30 +397,6 @@ export default function NuevaMatricula() {
       setFichaGuardada(respuesta.data);
       setGuardada(true);
       setErrorGuardado('');
-      if (
-        parametroAlumno &&
-        (cargandoAlumno || !idAlumnoReutilizado || errorAlumno)
-      ) {
-        setErrorGuardado(
-          'No se pudieron verificar los datos del estudiante existente.',
-        );
-        return;
-      }
-
-      if (
-        idAlumnoReutilizado &&
-        matriculasAnteriores.some(
-          (m) =>
-            m.anio === Number(anioLectivo) &&
-            m.estado === 'VIGENTE',
-        )
-      ) {
-        setErrorGuardado(
-          'Este estudiante ya tiene una matrícula vigente en el año seleccionado. ' +
-          'Seleccione otro año lectivo en la barra superior.',
-        );
-        return;
-      }
     } catch (error) {
       const estado = error.response?.status;
       const mensajeServidor = error.response?.data?.message;
