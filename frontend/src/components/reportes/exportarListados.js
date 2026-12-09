@@ -277,54 +277,262 @@ export async function generarExcel(titulo, columnas, filas, detalle = "") {
   });
 }
 
+
 export async function generarPdf(titulo, columnas, filas, detalle = "") {
   const [{ jsPDF }, { autoTable }] = await Promise.all([
     import("jspdf"),
     import("jspdf-autotable"),
   ]);
+
   const doc = new jsPDF({
     orientation: "landscape",
     unit: "mm",
     format: "letter",
   });
+
   const margen = 12;
-  const ancho = doc.internal.pageSize.getWidth() - 2 * margen;
+  const anchoPagina = doc.internal.pageSize.getWidth();
+  const altoPagina = doc.internal.pageSize.getHeight();
+  const anchoTabla = anchoPagina - margen * 2;
+  const centro = anchoPagina / 2;
+
+  const { base64, extension } = await obtenerLogoDatos();
+  const formatoLogo = extension === "png" ? "PNG" : "JPEG";
+  const propiedadesLogo = doc.getImageProperties(base64);
+  const factor = Math.min(
+    26 / propiedadesLogo.width,
+    26 / propiedadesLogo.height,
+  );
+  const anchoLogo = propiedadesLogo.width * factor;
+  const altoLogo = propiedadesLogo.height * factor;
+
+  doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
-  const lineasInstituto = doc.splitTextToSize(INSTITUTO, ancho);
-  doc.setFontSize(10);
-  const lineasDetalle = detalle ? doc.splitTextToSize(detalle, ancho) : [];
-  const posicionTitulo = 13 + lineasInstituto.length * 4;
-  const posicionDetalle = posicionTitulo + 6;
-  const posicionTabla = posicionDetalle + lineasDetalle.length * 4 + 3;
+
+  const lineasDetalle = doc.splitTextToSize(
+    detalle || "Listado general",
+    anchoTabla - 55,
+  );
+
+  const yDetalle = 41;
+  const inicioTabla = yDetalle + lineasDetalle.length * 4.5 + 7;
+  const fecha = new Intl.DateTimeFormat("es-HN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "America/Tegucigalpa",
+  }).format(new Date());
+
+  const anchosBase = {
+    "N.º": 14,
+    "Nombre completo": 68,
+    Identidad: 46,
+    "Curso-Sección": 41,
+    Edad: 16,
+    Estado: 30,
+    Parentesco: 28,
+    Teléfono: 29,
+    Procedencia: 65,
+    "Estudiante(s) vinculado(s)": 68,
+  };
+
+  const pesos = columnas.map(
+    (nombre) => anchosBase[nombre] ?? 40,
+  );
+
+  const totalPesos = pesos.reduce(
+    (total, valor) => total + valor,
+    0,
+  );
+
+  const columnStyles = Object.fromEntries(
+    pesos.map((peso, indice) => [
+      indice,
+      {
+        cellWidth: (peso / totalPesos) * anchoTabla,
+      },
+    ]),
+  );
+
+  const columnasCentradas = new Set([
+    "N.º",
+    "Identidad",
+    "Curso-Sección",
+    "Edad",
+    "Estado",
+    "Parentesco",
+    "Teléfono",
+  ]);
+
+  const dibujarEncabezado = () => {
+    doc.addImage(
+      base64,
+      formatoLogo,
+      margen + 5,
+      10 + (26 - altoLogo) / 2,
+      anchoLogo,
+      altoLogo,
+    );
+
+    doc.setTextColor(23, 56, 86);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10.5);
+
+    doc.text(
+      "CENTRO DE EDUCACIÓN MEDIA GUBERNAMENTAL TÉCNICO",
+      centro,
+      14,
+      { align: "center" },
+    );
+
+    doc.text(
+      "«DR. JORGE FIDEL DURÓN»",
+      centro,
+      19,
+      { align: "center" },
+    );
+
+    doc.setTextColor(13, 79, 139);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.text(
+      "SAN FRANCISCO DE YOJOA · CORTÉS, HONDURAS",
+      centro,
+      25,
+      { align: "center" },
+    );
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(15);
+    doc.text(titulo, centro, 34, {
+      align: "center",
+    });
+    doc.setTextColor(23, 56, 86);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.text(lineasDetalle, centro, yDetalle, {
+      align: "center",
+      lineHeightFactor: 1.3,
+    });
+
+    doc.setDrawColor(203, 216, 229);
+    doc.setLineWidth(0.2);
+    doc.line(
+      margen,
+      inicioTabla - 3.5,
+      anchoPagina - margen,
+      inicioTabla - 3.5,
+    );
+  };
 
   autoTable(doc, {
     head: [columnas],
-    body: filas,
+
+    body: filas.map((fila) =>
+      fila.map((valor) => String(valor ?? "")),
+    ),
+
     foot: [
       [
         {
-          content: `Total de registros: ${filas.length}`,
+          content: `TOTAL DE REGISTROS: ${filas.length}`,
           colSpan: columnas.length,
         },
       ],
     ],
+
+    showHead: "everyPage",
     showFoot: "lastPage",
-    margin: { top: posicionTabla, right: margen, bottom: margen, left: margen },
-    styles: { fontSize: 9, overflow: "linebreak" },
-    headStyles: { fillColor: "#0d4f8b" },
-    footStyles: { fillColor: "#edf3f8", textColor: "#10233a" },
-    willDrawPage: () => {
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(9);
-      doc.text(lineasInstituto, margen, 13);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(14);
-      doc.text(titulo, margen, posicionTitulo);
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(10);
-      if (lineasDetalle.length)
-        doc.text(lineasDetalle, margen, posicionDetalle);
+    startY: inicioTabla,
+
+    margin: {
+      top: inicioTabla,
+      right: margen,
+      bottom: 20,
+      left: margen,
     },
+
+    tableWidth: anchoTabla,
+    rowPageBreak: "avoid",
+
+    styles: {
+      font: "helvetica",
+      fontSize: 9,
+      textColor: [23, 56, 86],
+      overflow: "linebreak",
+      valign: "middle",
+      cellPadding: 2.5,
+      lineColor: [203, 216, 229],
+      lineWidth: 0.15,
+    },
+
+    headStyles: {
+      fillColor: [13, 79, 139],
+      textColor: [255, 255, 255],
+      fontStyle: "bold",
+      halign: "center",
+      minCellHeight: 9,
+    },
+
+    alternateRowStyles: {
+      fillColor: [241, 246, 250],
+    },
+
+    footStyles: {
+      fillColor: [228, 239, 248],
+      textColor: [13, 79, 139],
+      fontStyle: "bold",
+      halign: "left",
+      minCellHeight: 9,
+    },
+
+    columnStyles,
+
+    didParseCell: ({ section, column, cell }) => {
+      if (section === "head") {
+        cell.styles.halign = "center";
+      } else if (section === "body") {
+        cell.styles.halign = columnasCentradas.has(
+          columnas[column.index],
+        )
+          ? "center"
+          : "left";
+      }
+    },
+
+    didDrawPage: dibujarEncabezado,
   });
+
+  const totalPaginas = doc.getNumberOfPages();
+
+  for (let pagina = 1; pagina <= totalPaginas; pagina += 1) {
+    doc.setPage(pagina);
+
+    doc.setDrawColor(203, 216, 229);
+    doc.setLineWidth(0.2);
+    doc.line(
+      margen,
+      altoPagina - 15,
+      anchoPagina - margen,
+      altoPagina - 15,
+    );
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(83, 107, 128);
+
+    doc.text(
+      `Fecha: ${fecha}`,
+      margen,
+      altoPagina - 9,
+    );
+
+    doc.text(
+      `Página ${pagina} de ${totalPaginas}`,
+      centro,
+      altoPagina - 9,
+      { align: "center" },
+    );
+  }
+
   return doc.output("blob");
 }
