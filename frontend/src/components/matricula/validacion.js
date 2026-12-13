@@ -91,7 +91,6 @@ const LONGITUDES = {
   matricula: {
     area: 40,
     jornada: 20,
-    materiaRetrasada: 100,
   },
 
   responsable: {
