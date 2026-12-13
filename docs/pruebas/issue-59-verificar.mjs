@@ -79,7 +79,7 @@ const B = lista.find((m) => m.nombre === 'Alumno B');
 
 const vista = exigir(await api('GET', `/matriculas/${A.idMatricula}/ficha`), 'ficha');
 const campos = JSON.stringify(vista);
-for (const campo of ['materiaRetrasada', 'enfermedadDetalle', 'emergenciaDireccion', 'telefonoFijo', 'fechaNacimiento', 'ocupacion', 'departamento']) {
+for (const campo of ['enfermedadDetalle', 'emergenciaDireccion', 'telefonoFijo', 'fechaNacimiento', 'ocupacion', 'departamento']) {
   comprobar(4, `La ficha guardada devuelve «${campo}»`, campos.includes(`"${campo}"`));
 }
 comprobar(4, 'La ficha no tiene salario', !/salario|sueldo/i.test(campos));

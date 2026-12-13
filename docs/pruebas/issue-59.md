@@ -1,12 +1,12 @@
 # Issue #59 — Comprobación de los 17 criterios de aceptación
 
-**Fecha:** 13 de diciembre de 2026 · **Base:** `develop` (e0e6aa8)
+**Fecha:** 13 de diciembre de 2026 · **Base:** `develop` (65f8c91) más la corrección de la ficha impresa
 
-**Resultado: 15 de 17 cumplidos. El 4 está parcial y el 5 pendiente**, por lo que la #59 todavía no se puede cerrar.
+**Resultado: 16 de 17 cumplidos. Queda pendiente el 5**, por lo que la #59 todavía no se puede cerrar.
 
 ## Cómo se probó
 
-- **API:** `docs/pruebas/issue-59-verificar.mjs` contra bases de datos desechables y recién migradas. En PostgreSQL 16 (el de Docker), 30 de 34 comprobaciones. Las 4 que fallan son de los puntos 4 y 5.
+- **API:** `docs/pruebas/issue-59-verificar.mjs` contra bases de datos desechables y recién migradas. Tras corregir la ficha, en PostgreSQL 18: 31 de 33 comprobaciones; las 2 que fallan son el año futuro (punto 5) y el defecto de PostgreSQL 18.
 - **PostgreSQL 18:** además de esas, falló la eliminación de una sección con matrículas (ver «Defectos»).
 - **Pantalla:** recorrido automatizado en Microsoft Edge: inicio de sesión, listados, descargas de Excel y PDF, vista de impresión, ficha, edición y nueva matrícula.
 - **Pruebas automáticas del backend:** 36 de 36.
@@ -18,7 +18,7 @@
 | 1 | Dos matriculadores con sus credenciales | ✅ Cumplido | Dos sesiones distintas; contraseña errónea rechazada |
 | 2 | Ficha única, un solo botón, todo junto | ✅ Cumplido | Botón «Guardar matrícula»; una petición; un dato inválido no guarda nada |
 | 3 | Editar alumno y encargado juntos | ✅ Cumplido | API y pantalla de edición. Ahí no se editan jornada, materia retrasada, salud ni emergencia |
-| 4 | La ficha incluye todos los campos | ⚠️ Parcial | El formulario los pide todos; la ficha impresa omite algunos (ver «Puntos pendientes») |
+| 4 | La ficha incluye todos los campos | ✅ Cumplido | Formulario y ficha impresa muestran los mismos datos |
 | 5 | Solo año actual y anteriores | ❌ Pendiente | Ver «Puntos pendientes» |
 | 6 | Cursos y secciones, con historial protegido | ✅ Cumplido | En PostgreSQL 16. Falla en PostgreSQL 18 |
 | 7 | Retirar y cambiar de sección | ✅ Cumplido | El listado y el inicio reflejan el cambio; el expediente se conserva |
@@ -33,17 +33,14 @@
 | 16 | Todo en español | ✅ Cumplido | Pantallas, errores de la API, PDF y Excel |
 | 17 | Salud fuera de listados e inicio | ✅ Cumplido | Listados, inicio, reporte y exportaciones |
 
+## Notas sobre el punto 4
+
+- El lugar de nacimiento del encargado se cubre con **lugar de procedencia**, por decisión del equipo.
+- La **materia retrasada** se excluye por decisión del equipo y se quitó del formulario (#120).
+- Se completó la ficha impresa con área, detalle de salud, dirección de emergencia y, del encargado, fecha de nacimiento, teléfono fijo y correo.
+- Con datos normales la hoja ocupa una página carta; con los textos largos al máximo pasa a dos.
+
 ## Puntos pendientes
-
-### Punto 4: la ficha impresa omite algunos datos
-
-El formulario de matrícula pide todos los campos. El lugar de nacimiento del encargado se cubre con **lugar de procedencia**, por decisión del equipo. La **materia retrasada** se excluye también por decisión del equipo (se quita del formulario en la rama `fix/quitar-materia-retrasada`).
-
-La vista imprimible (apartado 6.10 del documento) no muestra:
-
-- Área.
-- Teléfono fijo del padre o encargado.
-- Fecha de nacimiento del padre o encargado.
 
 ### Punto 5: se puede crear un año futuro
 
