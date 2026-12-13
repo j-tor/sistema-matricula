@@ -103,6 +103,9 @@ if (Test-Path $huella) { $anterior = (Get-Content $huella -Raw).Trim() }
 $compilado = (Test-Path (Join-Path $raiz "backend\dist\main.js")) -and (Test-Path (Join-Path $raiz "frontend\dist\index.html"))
 if (-not $compilado -or ($actual -and $actual -ne $anterior)) {
   Paso "Compilando el sistema"
+  # Ruta relativa: cada computadora de la red llama al mismo servidor que le abrio la pagina,
+  # en lugar de usar la direccion "localhost" de frontend/.env
+  $env:VITE_API_URL = "/api"
   pnpm build
   if ($LASTEXITCODE -ne 0) { Fallo "Fallo la compilacion." }
   if ($actual) { Set-Content $huella $actual }
@@ -120,6 +123,12 @@ if (-not (Test-Path $marca)) {
 
 # 7. Detener lo que estuviera corriendo y arrancar
 & (Join-Path $PSScriptRoot "detener-sistema.ps1") -Silencioso
+
+foreach ($puerto in 3005, 5174) {
+  if (Get-NetTCPConnection -LocalPort $puerto -State Listen -ErrorAction SilentlyContinue) {
+    Fallo "El puerto $puerto esta ocupado por otro programa (por ejemplo, Docker). Cierrelo y vuelva a intentar."
+  }
+}
 
 Paso "Iniciando backend y frontend"
 Start-Process -FilePath "cmd.exe" -ArgumentList "/c pnpm --filter backend start" -WorkingDirectory $raiz -WindowStyle Minimized
