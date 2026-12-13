@@ -9,6 +9,9 @@ import { PrismaService } from "../../database/prisma.service";
 const URL_HORA =
   "https://worldtime.timezone.io/api/timezone/America/Tegucigalpa";
 
+// Cada minuto solo se compara el mes local con el último mes verificado.
+// Se consulta a internet al arrancar y, después, solo cuando cambia el mes
+// (o mientras no se haya logrado verificar la hora).
 const INTERVALO_MS = 60_000;
 
 type RespuestaHora = {
@@ -22,6 +25,7 @@ export class RelojOficialService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(RelojOficialService.name);
   private intervalo?: ReturnType<typeof setInterval>;
   private sincronizando = false;
+  private mesVerificado?: string;
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -29,8 +33,17 @@ export class RelojOficialService implements OnModuleInit, OnModuleDestroy {
     await this.sincronizar();
 
     this.intervalo = setInterval(() => {
-      void this.sincronizar();
+      if (this.mesVerificado !== this.mesLocal()) {
+        void this.sincronizar();
+      }
     }, INTERVALO_MS);
+    this.intervalo.unref?.();
+  }
+
+  // Solo sirve para decidir cuándo volver a preguntar; el año oficial
+  // siempre sale de la fuente externa.
+  protected mesLocal(): string {
+    return mesEnHonduras(new Date());
   }
 
   onModuleDestroy(): void {
@@ -39,7 +52,7 @@ export class RelojOficialService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async sincronizar(): Promise<void> {
+  async sincronizar(): Promise<void> {
     if (this.sincronizando) return;
 
     this.sincronizando = true;
@@ -100,6 +113,15 @@ export class RelojOficialService implements OnModuleInit, OnModuleDestroy {
         WHERE EXCLUDED."fecha_fuente_utc" >
           reloj."fecha_fuente_utc"
       `;
+
+      // Si el año oficial no existe todavía, se crea; si ya existe, no pasa nada.
+      await this.prisma.$executeRaw`
+        INSERT INTO "matricula"."anio_lectivo" ("anio", "activo")
+        VALUES (${anioOficial}, true)
+        ON CONFLICT ("anio") DO NOTHING
+      `;
+
+      this.mesVerificado = mesEnHonduras(fechaUtc);
     } catch (error) {
       const mensaje =
         error instanceof Error ? error.message : "Error desconocido";
@@ -109,4 +131,12 @@ export class RelojOficialService implements OnModuleInit, OnModuleDestroy {
       this.sincronizando = false;
     }
   }
+}
+
+export function mesEnHonduras(fecha: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Tegucigalpa",
+    year: "numeric",
+    month: "2-digit",
+  }).format(fecha);
 }
