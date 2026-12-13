@@ -56,15 +56,13 @@ async function main() {
     },
   ];
 
-  // Matriculadores adicionales (opcionales)
-  for (const n of [3, 4]) {
-    if (process.env[`SEED_USER_${n}_USERNAME`]) {
-      usuarios.push({
-        nombreCompleto: process.env[`SEED_USER_${n}_NAME`],
-        username: process.env[`SEED_USER_${n}_USERNAME`],
-        password: process.env[`SEED_USER_${n}_PASSWORD`],
-      });
-    }
+  // Segundo matriculador (opcional)
+  if (process.env.SEED_USER_3_USERNAME) {
+    usuarios.push({
+      nombreCompleto: process.env.SEED_USER_3_NAME,
+      username: process.env.SEED_USER_3_USERNAME,
+      password: process.env.SEED_USER_3_PASSWORD,
+    });
   }
 
   for (const [indice, usuario] of usuarios.entries()) {
