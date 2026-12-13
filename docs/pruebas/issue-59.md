@@ -9,7 +9,7 @@
 - **API:** `docs/pruebas/issue-59-verificar.mjs` contra bases de datos desechables y recién migradas. Tras corregir la ficha, en PostgreSQL 18: 31 de 33 comprobaciones; las 2 que fallan son el año futuro (punto 5) y el defecto de PostgreSQL 18.
 - **PostgreSQL 16 (el de Docker):** la eliminación de una sección con matrículas funciona; en el 18 falla (ver «Defectos»).
 - **Pantalla:** recorrido automatizado en Microsoft Edge: inicio de sesión, listados, descargas de Excel y PDF, vista de impresión, ficha, edición y nueva matrícula.
-- **Pruebas automáticas del backend:** 36 de 36.
+- **Pruebas automáticas del backend:** 37 de 37.
 
 ## Resultado por criterio
 
@@ -49,7 +49,20 @@
 ## Defectos encontrados
 
 1. **PostgreSQL 18: eliminar una sección con matrículas responde error 500.** PostgreSQL 18 devuelve el código 23001 en lugar de 23503 y `secciones.service.ts` solo espera el segundo (`P2003`), así que no la desactiva. Con PostgreSQL 16 funciona. Afecta a quien instale el sistema sobre PostgreSQL 18.
-2. **Demasiados intentos de inicio de sesión:** el servidor responde 429 y la pantalla muestra «No se pudo conectar con el servidor».
+
+## Inicio de sesión (corregido)
+
+Antes, el bloqueo por intentos se mostraba como «No se pudo conectar con el servidor» y los inicios correctos también contaban para el límite de 5 en 15 minutos. Ahora:
+
+| Caso | Resultado |
+|------|-----------|
+| Campos vacíos | «Ingrese su usuario y contraseña.» |
+| Contraseña incorrecta o usuario inexistente | «Usuario o contraseña incorrectos.» |
+| Varias entradas correctas seguidas (8) | Todas entran |
+| Sexto intento tras 5 fallos | «Demasiados intentos fallidos. Espere 15 minutos e intente de nuevo.» |
+| Otro usuario mientras uno está bloqueado | Entra |
+| Sin servidor | «No se pudo conectar con el servidor. Intente de nuevo.» |
+
 
 ## Repetir la prueba
 

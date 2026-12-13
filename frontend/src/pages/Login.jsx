@@ -27,6 +27,16 @@ function Campo({ label, ...props }) {
   );
 }
 
+function mensajeDeError(respuesta) {
+  if (respuesta?.status === 400 || respuesta?.status === 401) return 'Usuario o contraseña incorrectos.';
+  if (respuesta?.status === 429) {
+    const minutos = Math.ceil(Number(respuesta.headers?.['retry-after']) / 60);
+    const espera = minutos > 0 ? `${minutos} ${minutos === 1 ? 'minuto' : 'minutos'}` : 'unos minutos';
+    return `Demasiados intentos fallidos. Espere ${espera} e intente de nuevo.`;
+  }
+  return 'No se pudo conectar con el servidor. Intente de nuevo.';
+}
+
 export default function Login() {
   const navigate = useNavigate();
   const { state } = useLocation();
@@ -49,9 +59,7 @@ export default function Login() {
       guardarSesion(data);
       navigate(state?.destino ?? '/', { replace: true });
     } catch (causa) {
-      setError([400, 401].includes(causa.response?.status)
-        ? 'Usuario o contraseña incorrectos.'
-        : 'No se pudo conectar con el servidor. Intente de nuevo.');
+      setError(mensajeDeError(causa.response));
     } finally {
       setEnviando(false);
     }

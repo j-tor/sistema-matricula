@@ -53,4 +53,11 @@ export class LimiteLoginService {
     }
     return 0;
   }
+
+  /** Un inicio de sesión correcto no cuenta: solo los fallos acercan al bloqueo. */
+  liberar(ip: string, username: string): void {
+    this.contadores.delete(`cuenta:${ip}:${username.toLowerCase()}`);
+    const porIp = this.contadores.get(`ip:${ip}`);
+    if (porIp && porIp.intentos > 0) porIp.intentos--;
+  }
 }

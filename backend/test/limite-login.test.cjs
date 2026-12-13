@@ -28,6 +28,16 @@ test('el límite por IP cubre intentos repartidos entre distintas cuentas', () =
   assert.ok(limite.reservar('192.0.2.1', 'otraCuenta') > 0);
 });
 
+test('un acierto no cuenta para el bloqueo', () => {
+  const limite = new LimiteLoginService();
+  for (let i = 0; i < 20; i++) {
+    assert.equal(limite.reservar('192.0.2.1', 'operador'), 0);
+    limite.liberar('192.0.2.1', 'OPERADOR');
+  }
+  for (let i = 0; i < 5; i++) assert.equal(limite.reservar('192.0.2.1', 'operador'), 0);
+  assert.ok(limite.reservar('192.0.2.1', 'operador') > 0);
+});
+
 test('el login responde 429 con Retry-After antes de verificar más credenciales', async () => {
   const { UnauthorizedException } = require('@nestjs/common');
   const app = await NestFactory.create(AppModule, { logger: false });
