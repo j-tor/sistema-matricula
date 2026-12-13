@@ -79,7 +79,7 @@ test("permite años anteriores y el actual; rechaza los futuros", () => {
   );
 });
 
-test("el pipe valida el formato, sin impedir crear años futuros en el catálogo", () => {
+test("el pipe solo valida el formato del año", () => {
   const pipe = new AnioLectivoPipe();
 
   assert.equal(pipe.transform("2040"), 2040);
@@ -201,4 +201,31 @@ test("el error de año futuro del trigger se traduce a HTTP 400", async () => {
   } finally {
     await app.close();
   }
+});
+
+test("el usuario no puede crear ni mover un año lectivo al futuro", async () => {
+  const { AniosLectivosService } = require("../dist/modules/anios-lectivos/anios-lectivos.service");
+  let escrituras = 0;
+  const servicio = new AniosLectivosService({
+    $queryRaw: consultarAnioSimulado,
+    conAuditoria: async () => { escrituras++; return {}; },
+  });
+  const rechazo = (error) => error.message === MENSAJE_ANIO_FUTURO;
+
+  await assert.rejects(servicio.crear({ anio: 2041 }, 1), rechazo);
+  await assert.rejects(servicio.actualizar(2040, { anio: 2041 }, 1), rechazo);
+  assert.equal(escrituras, 0);
+
+  await servicio.crear({ anio: 2039 }, 1);
+  assert.equal(escrituras, 1);
+});
+
+test("reconoce el borrado bloqueado en PostgreSQL 16 y 18", () => {
+  const { esViolacionDeReferencia } = require("../dist/database/violacion-referencia");
+  const clientVersion = Prisma.prismaVersion.client;
+
+  assert.equal(esViolacionDeReferencia(new Prisma.PrismaClientKnownRequestError("fk", { code: "P2003", clientVersion })), true);
+  assert.equal(esViolacionDeReferencia(new Prisma.PrismaClientUnknownRequestError('PostgresError { code: "23001" }', { clientVersion })), true);
+  assert.equal(esViolacionDeReferencia(new Prisma.PrismaClientUnknownRequestError('PostgresError { code: "23514" }', { clientVersion })), false);
+  assert.equal(esViolacionDeReferencia(new Error("otro")), false);
 });

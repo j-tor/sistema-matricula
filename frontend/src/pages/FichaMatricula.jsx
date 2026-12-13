@@ -6,6 +6,7 @@ import MenuItem from '@mui/material/MenuItem';
 import Campo from '../components/ui/Campo';
 import { PARENTESCOS } from '../components/listados/etiquetas';
 import { calcularEdad } from '../components/matricula/fechas';
+import { areaDeCurso } from '../components/matricula/validacion';
 import api from '../services/api';
 import './ficha-impresion.css';
 import Box from '@mui/material/Box';
@@ -45,6 +46,8 @@ const formatoFecha = new Intl.DateTimeFormat('es-HN', { dateStyle: 'medium', tim
 const fecha = (valor) => valor ? formatoFecha.format(new Date(valor)) : null;
 const respuesta = (valor) => typeof valor === 'boolean' ? (valor ? 'Sí' : 'No') : null;
 
+const conDetalle = (valor, detalle) => (valor && detalle ? `Sí: ${detalle}` : respuesta(valor));
+
 function adaptarFicha(registro, vinculo) {
   const { alumno, seccion, salud } = registro;
   const responsable = vinculo?.responsable;
@@ -55,20 +58,22 @@ function adaptarFicha(registro, vinculo) {
       identidad: alumno.identidad,
       edad: calcularEdad(alumno.fechaNacimiento.slice(0, 10)),
       curso: seccion.curso.codigo,
+      area: areaDeCurso(seccion.curso),
       seccion: seccion.numero,
       bachillerato: seccion.bachillerato?.nombre,
     },
     ficha: {
       alumno: { ...alumno, fechaNacimiento: fecha(alumno.fechaNacimiento) },
       salud: {
-        enfermedad: respuesta(salud?.padeceEnfermedad),
-        medicamento: respuesta(salud?.tomaMedicamento),
-        problemaFisico: respuesta(salud?.tieneProblemaFisico),
+        enfermedad: conDetalle(salud?.padeceEnfermedad, salud?.enfermedadDetalle),
+        medicamento: conDetalle(salud?.tomaMedicamento, salud?.medicamentoDetalle),
+        problemaFisico: conDetalle(salud?.tieneProblemaFisico, salud?.problemaFisicoDetalle),
       },
-      emergencia: { nombre: alumno.emergenciaNombre, telefono: alumno.emergenciaTelefono },
+      emergencia: { nombre: alumno.emergenciaNombre, direccion: alumno.emergenciaDireccion, telefono: alumno.emergenciaTelefono },
       responsable: {
         ...responsable,
         nombre: responsable?.nombreCompleto,
+        fechaNacimiento: fecha(responsable?.fechaNacimiento),
         parentesco: PARENTESCOS[vinculo?.parentesco],
         procedencia: [responsable?.aldeaColonia, responsable?.municipio, responsable?.departamento].filter(Boolean).join(', '),
       },
@@ -160,22 +165,27 @@ export default function FichaMatricula() {
           <Dato ancho etiqueta="Dirección actual" valor={ficha.alumno.direccion} />
           <Dato etiqueta="Curso y sección" valor={`${m.curso}-${m.seccion}`} />
           <Dato etiqueta="Jornada" valor={m.jornada} />
+          <Dato etiqueta="Área" valor={m.area} />
           {m.bachillerato && <Dato ancho etiqueta="Bachillerato" valor={m.bachillerato} />}
-          <Dato etiqueta="Padece enfermedad" valor={ficha.salud.enfermedad} />
-          <Dato etiqueta="Toma medicamento" valor={ficha.salud.medicamento} />
-          <Dato etiqueta="Problema físico" valor={ficha.salud.problemaFisico} />
+          <Dato ancho etiqueta="Padece enfermedad" valor={ficha.salud.enfermedad} />
+          <Dato ancho etiqueta="Toma medicamento" valor={ficha.salud.medicamento} />
+          <Dato ancho etiqueta="Problema físico" valor={ficha.salud.problemaFisico} />
         </Parte>
 
         <Parte titulo="CONTACTO DE EMERGENCIA">
           <Dato etiqueta="Nombre" valor={ficha.emergencia.nombre} />
           <Dato etiqueta="Tel./Cel." valor={ficha.emergencia.telefono} />
+          <Dato ancho etiqueta="Dirección" valor={ficha.emergencia.direccion} />
         </Parte>
 
         <Parte titulo="II. DATOS DEL PADRE O ENCARGADO">
           <Dato ancho etiqueta="Nombre y apellido" valor={ficha.responsable.nombre} />
           <Dato etiqueta="Parentesco" valor={ficha.responsable.parentesco} />
           <Dato etiqueta="N.º de identidad" valor={ficha.responsable.identidad} />
+          <Dato etiqueta="Fecha de nacimiento" valor={ficha.responsable.fechaNacimiento} />
+          <Dato etiqueta="Teléfono fijo" valor={ficha.responsable.telefonoFijo} />
           <Dato etiqueta="Celular" valor={ficha.responsable.celular} />
+          <Dato etiqueta="Correo electrónico" valor={ficha.responsable.correo} />
           <Dato etiqueta="Ocupación" valor={ficha.responsable.ocupacion} />
           <Dato ancho etiqueta="Dirección actual" valor={ficha.responsable.direccion} />
           <Dato ancho etiqueta="Lugar de procedencia" valor={ficha.responsable.procedencia} />
