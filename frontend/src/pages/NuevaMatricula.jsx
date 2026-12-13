@@ -381,7 +381,6 @@ export default function NuevaMatricula() {
           : null,
 
         jornada: matricula.jornada,
-        materiaRetrasada: matricula.materiaRetrasada.trim() || null,
       },
     };
 

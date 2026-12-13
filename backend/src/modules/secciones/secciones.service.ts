@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 import { EstadoMatricula, NivelEducativo, Prisma } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
+import { esViolacionDeReferencia } from "../../database/violacion-referencia";
 import { obtenerAnioActual, validarAnioLectivo } from "../anios-lectivos/anio-lectivo.regla";
 
 @Injectable()
@@ -118,7 +119,7 @@ export class SeccionesService {
         return { accion: "eliminada" };
       } catch (error) {
         // La clave foránea protege también las matrículas creadas concurrentemente.
-        if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2003") {
+        if (!esViolacionDeReferencia(error)) {
           throw error;
         }
         const seccion = await this.prisma.conAuditoria(idUsuario, (tx) =>

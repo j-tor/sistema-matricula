@@ -430,7 +430,7 @@ export class MatriculasService {
         seccion: {
           select: {
             numero: true,
-            curso: { select: { codigo: true } },
+            curso: { select: { codigo: true, nivel: true } },
             bachillerato: { select: { nombre: true } },
           },
         },
@@ -444,6 +444,7 @@ export class MatriculasService {
             telefono: true,
             direccion: true,
             emergenciaNombre: true,
+            emergenciaDireccion: true,
             emergenciaTelefono: true,
             responsables: {
               orderBy: { idResponsable: "asc" },
@@ -473,8 +474,11 @@ export class MatriculasService {
         salud: {
           select: {
             padeceEnfermedad: true,
+            enfermedadDetalle: true,
             tomaMedicamento: true,
+            medicamentoDetalle: true,
             tieneProblemaFisico: true,
+            problemaFisicoDetalle: true,
           },
         },
       },

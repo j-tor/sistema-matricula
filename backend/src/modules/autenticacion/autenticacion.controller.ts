@@ -40,7 +40,7 @@ export class AutenticacionController {
   @ApiTooManyRequestsResponse({
     description: 'Se superó el límite de intentos. Retry-After indica la espera en segundos.',
   })
-  login(
+  async login(
     @Ip() ip: string,
     @Res({ passthrough: true }) respuesta: { setHeader(nombre: string, valor: string): void },
     @Body() datos?: { username?: unknown; password?: unknown },
@@ -55,7 +55,9 @@ export class AutenticacionController {
       respuesta.setHeader('Retry-After', String(espera));
       throw new HttpException('Demasiados intentos de inicio de sesión. Intente más tarde.', HttpStatus.TOO_MANY_REQUESTS);
     }
-    return this.autenticacion.iniciarSesion(username, password);
+    const sesion = await this.autenticacion.iniciarSesion(username, password);
+    this.limiteLogin.liberar(ip, username);
+    return sesion;
   }
 
   @Get('sesion')

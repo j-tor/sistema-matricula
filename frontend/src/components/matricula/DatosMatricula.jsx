@@ -13,7 +13,6 @@ export const matriculaVacia = {
   idSeccion: '',
   area: '',
   jornada: '',
-  materiaRetrasada: '',
 };
 
 const JORNADAS = ['Matutina', 'Vespertina'];
@@ -144,14 +143,6 @@ export default function DatosMatricula({ matricula, anioLectivo, cursos = [], ba
             </MenuItem>
           ))}
         </Campo>
-        <Campo
-          label="Materia(s) retrasada(s)"
-          placeholder="Ninguna"
-          value={matricula.materiaRetrasada}
-          onChange={cambiar('materiaRetrasada')}
-          {...marcar(errores.materiaRetrasada)}
-          slotProps={{ htmlInput: { maxLength: 100 } }}
-        />
       </Box>
 
       <Typography
