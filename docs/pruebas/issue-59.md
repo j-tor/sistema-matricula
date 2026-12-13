@@ -37,12 +37,11 @@
 
 ### Punto 4: la ficha impresa omite algunos datos
 
-El formulario de matrícula pide todos los campos. El lugar de nacimiento del encargado se cubre con **lugar de procedencia**, por decisión del equipo.
+El formulario de matrícula pide todos los campos. El lugar de nacimiento del encargado se cubre con **lugar de procedencia**, por decisión del equipo. La **materia retrasada** se excluye también por decisión del equipo (se quita del formulario en la rama `fix/quitar-materia-retrasada`).
 
 La vista imprimible (apartado 6.10 del documento) no muestra:
 
 - Área.
-- Materia retrasada.
 - Teléfono fijo del padre o encargado.
 - Fecha de nacimiento del padre o encargado.
 
