@@ -51,7 +51,7 @@ const futuroAnio = await api('POST', '/anios-lectivos', { anio: anio + 1 });
 comprobar(5, 'El backend rechaza CREAR el año lectivo futuro', !bien(futuroAnio), `POST /anios-lectivos ${anio + 1} respondió ${futuroAnio.s}`);
 
 const actual2 = exigir(await api('GET', '/anios-lectivos/actual'), 'año actual 2').anioActual;
-comprobar(5, 'El año actual no cambia aunque exista un registro futuro', actual2 === anio, `actual=${actual2}`);
+comprobar(5, 'El año actual sigue igual tras el intento de adelantarlo', actual2 === anio, `actual=${actual2}`);
 const futuroMat = await api('POST', '/matriculas', { anioLectivo: anio + 1, alumno: { nombreCompleto: 'Alumno Futuro', identidad: '0501-2012-99999', fechaNacimiento: '2012-03-15' }, emergencia: { emergenciaNombre: 'Contacto', emergenciaTelefono: '9999-2222' }, responsable: { parentesco: 'PADRE', nombreCompleto: 'Padre Futuro', identidad: '0501-1980-99999', celular: '9999-3333' }, salud: { padeceEnfermedad: false, tomaMedicamento: false, tieneProblemaFisico: false }, matricula: { idCurso, idSeccion: sec1.idSeccion, jornada: 'Matutina' } });
 comprobar(5, 'No se matricula en un año futuro', !bien(futuroMat), `${futuroMat.s}`);
 

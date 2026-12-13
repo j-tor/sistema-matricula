@@ -42,7 +42,8 @@ export class AniosLectivosService {
     const datos = this.validarObjeto(body);
     this.validarCampos(datos, ["anio", "activo"]);
 
-    const anio = await this.validarAnioEntrada(datos.anio);
+    // Los años nuevos los crea el sistema (RelojOficialService); el usuario no puede adelantarlos
+    const anio = await this.validarAnio(await this.validarAnioEntrada(datos.anio));
     const activo = datos.activo ?? true;
 
     if (typeof activo !== "boolean") {
@@ -74,7 +75,7 @@ export class AniosLectivosService {
     const nuevoAnio =
       datos.anio === undefined
         ? anioActual
-        : await this.validarAnioEntrada(datos.anio);
+        : await this.validarAnio(await this.validarAnioEntrada(datos.anio));
 
     const activo = datos.activo;
 

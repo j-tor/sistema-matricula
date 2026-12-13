@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 import { NivelEducativo, Prisma } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
+import { esViolacionDeReferencia } from "../../database/violacion-referencia";
 
 type DatosCurso = {
   codigo?: string;
@@ -111,10 +112,7 @@ export class CursosService {
         mensaje: "Curso eliminado correctamente",
       };
     } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2003"
-      ) {
+      if (esViolacionDeReferencia(error)) {
         const actualizado = await this.prisma.conAuditoria(idUsuario, (tx) => tx.curso.update({
           where: { idCurso },
           data: { activo: false },
