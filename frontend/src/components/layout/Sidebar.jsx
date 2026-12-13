@@ -45,7 +45,7 @@ const itemSx = {
   '&.active .atajo': { display: 'none' },
 };
 
-export default function Sidebar() {
+export default function Sidebar({ esAdmin = false }) {
   return (
     <ThemeProvider theme={temaVidrio}>
     <Box
@@ -78,7 +78,7 @@ export default function Sidebar() {
 
       {/* Opciones del menú */}
       <Box component="nav" sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, px: 1.5 }}>
-        {menu.map(({ label, path, icon: Icon, atajo }) => (
+        {menu.filter((opcion) => !opcion.soloAdmin || esAdmin).map(({ label, path, icon: Icon, atajo }) => (
           <ButtonBase key={path} component={NavLink} to={path} end={path === '/'} sx={itemSx}>
             <Icon sx={{ fontSize: 20 }} />
             <span>{label}</span>

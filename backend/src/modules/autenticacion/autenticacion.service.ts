@@ -71,7 +71,7 @@ export class AutenticacionService {
     });
   }
 
-  private leerTokenHash(authorization?: string) {
+  leerTokenHash(authorization?: string) {
     const token = /^Bearer ([A-Za-z0-9_-]{43})$/i.exec(authorization ?? '')?.[1];
     if (!token) {
       throw new UnauthorizedException('Se requiere un token de sesión');

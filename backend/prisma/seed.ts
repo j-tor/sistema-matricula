@@ -42,7 +42,7 @@ async function main() {
     });
   }
 
-  // 3. Usuarios matriculadores
+  // 3. Usuarios: el primero es el administrador; los demás, matriculadores
   const usuarios = [
     {
       nombreCompleto: process.env.SEED_USER_1_NAME,
@@ -56,7 +56,19 @@ async function main() {
     },
   ];
 
-  for (const usuario of usuarios) {
+  // Matriculadores adicionales (opcionales)
+  for (const n of [3, 4]) {
+    if (process.env[`SEED_USER_${n}_USERNAME`]) {
+      usuarios.push({
+        nombreCompleto: process.env[`SEED_USER_${n}_NAME`],
+        username: process.env[`SEED_USER_${n}_USERNAME`],
+        password: process.env[`SEED_USER_${n}_PASSWORD`],
+      });
+    }
+  }
+
+  for (const [indice, usuario] of usuarios.entries()) {
+    const rol = indice === 0 ? RolUsuario.SUPERADMIN : RolUsuario.MATRICULADOR;
     if (!usuario.nombreCompleto || !usuario.username || !usuario.password) {
       throw new Error("Faltan datos de los usuarios en backend/.env");
     }
@@ -67,14 +79,14 @@ async function main() {
       where: { username: usuario.username },
       update: {
         nombreCompleto: usuario.nombreCompleto,
-        rol: RolUsuario.MATRICULADOR,
+        rol,
         activo: true,
       },
       create: {
         nombreCompleto: usuario.nombreCompleto,
         username: usuario.username,
         passwordHash,
-        rol: RolUsuario.MATRICULADOR,
+        rol,
         activo: true,
       },
     });
