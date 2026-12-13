@@ -2,7 +2,7 @@
 
 **Fecha:** 13 de diciembre de 2026 · **Base:** `develop` (e0e6aa8)
 
-**Resultado: 15 de 17 cumplidos. Quedan pendientes el 4 y el 5**, por lo que la #59 todavía no se puede cerrar.
+**Resultado: 15 de 17 cumplidos. El 4 está parcial y el 5 pendiente**, por lo que la #59 todavía no se puede cerrar.
 
 ## Cómo se probó
 
@@ -18,7 +18,7 @@
 | 1 | Dos matriculadores con sus credenciales | ✅ Cumplido | Dos sesiones distintas; contraseña errónea rechazada |
 | 2 | Ficha única, un solo botón, todo junto | ✅ Cumplido | Botón «Guardar matrícula»; una petición; un dato inválido no guarda nada |
 | 3 | Editar alumno y encargado juntos | ✅ Cumplido | API y pantalla de edición. Ahí no se editan jornada, materia retrasada, salud ni emergencia |
-| 4 | La ficha incluye todos los campos | ❌ Pendiente | Ver «Puntos pendientes» |
+| 4 | La ficha incluye todos los campos | ⚠️ Parcial | El formulario los pide todos; la ficha impresa omite algunos (ver «Puntos pendientes») |
 | 5 | Solo año actual y anteriores | ❌ Pendiente | Ver «Puntos pendientes» |
 | 6 | Cursos y secciones, con historial protegido | ✅ Cumplido | En PostgreSQL 16. Falla en PostgreSQL 18 |
 | 7 | Retirar y cambiar de sección | ✅ Cumplido | El listado y el inicio reflejan el cambio; el expediente se conserva |
@@ -35,10 +35,16 @@
 
 ## Puntos pendientes
 
-### Punto 4: ficha incompleta
+### Punto 4: la ficha impresa omite algunos datos
 
-- No existe el campo **lugar de nacimiento** del padre o encargado, ni en la base de datos ni en el formulario.
-- La ficha en pantalla e impresa no muestra: materia retrasada, área, detalle de salud, dirección del contacto de emergencia, ni fecha de nacimiento, teléfono fijo y correo del encargado.
+El formulario de matrícula pide todos los campos. El lugar de nacimiento del encargado se cubre con **lugar de procedencia**, por decisión del equipo.
+
+La vista imprimible (apartado 6.10 del documento) no muestra:
+
+- Área.
+- Materia retrasada.
+- Teléfono fijo del padre o encargado.
+- Fecha de nacimiento del padre o encargado.
 
 ### Punto 5: se puede crear un año futuro
 
