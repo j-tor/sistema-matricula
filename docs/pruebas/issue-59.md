@@ -7,7 +7,7 @@
 ## Cómo se probó
 
 - **API:** `docs/pruebas/issue-59-verificar.mjs` contra bases de datos desechables y recién migradas. Tras corregir la ficha, en PostgreSQL 18: 31 de 33 comprobaciones; las 2 que fallan son el año futuro (punto 5) y el defecto de PostgreSQL 18.
-- **PostgreSQL 18:** además de esas, falló la eliminación de una sección con matrículas (ver «Defectos»).
+- **PostgreSQL 16 (el de Docker):** la eliminación de una sección con matrículas funciona; en el 18 falla (ver «Defectos»).
 - **Pantalla:** recorrido automatizado en Microsoft Edge: inicio de sesión, listados, descargas de Excel y PDF, vista de impresión, ficha, edición y nueva matrícula.
 - **Pruebas automáticas del backend:** 36 de 36.
 
