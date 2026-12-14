@@ -37,27 +37,31 @@ if (-not (Test-Path $envBackend)) {
   $claveUrl = [uri]::EscapeDataString($clave)
   $url = "postgresql://${usuario}:${claveUrl}@localhost:${puerto}/sistema_matricula"
 
-  # La carga inicial exige dos matriculadores
+  # Un administrador (el unico que puede cambiar contrasenas) y dos matriculadores
   $seed = @{}
-  foreach ($n in 1, 2) {
+  $titulos = @{ 1 = "el ADMINISTRADOR"; 2 = "el matriculador 1 de 2"; 3 = "el matriculador 2 de 2" }
+  $logins = @()
+  foreach ($n in 1, 2, 3) {
     Write-Host ""
-    Write-Host "Cree el usuario matriculador $n de 2:"
+    Write-Host "Cree $($titulos[$n]):"
     foreach ($dato in @(@("NAME", "Nombre completo"), @("USERNAME", "Nombre de usuario"), @("PASSWORD", "Contrasena del usuario"))) {
       do {
         $valor = Read-Host $dato[1]
         $valido = $valor.Trim() -and $valor -notmatch "['$]"
-        if ($n -eq 2 -and $dato[0] -eq "USERNAME" -and $valor -eq $seed["SEED_USER_1_USERNAME"]) { $valido = $false }
-        if (-not $valido) { Write-Host "No puede quedar vacio, llevar comilla simple o signo de dolar, ni repetir el usuario anterior." -ForegroundColor Yellow }
+        if ($dato[0] -eq "USERNAME" -and $logins -contains $valor) { $valido = $false }
+        if ($dato[0] -eq "PASSWORD" -and $valor.Length -lt 8) { $valido = $false }
+        if (-not $valido) { Write-Host "No puede quedar vacio, llevar comilla simple o signo de dolar, ni repetir un usuario anterior. La contrasena necesita 8 caracteres o mas." -ForegroundColor Yellow }
       } until ($valido)
       $seed["SEED_USER_${n}_$($dato[0])"] = $valor
     }
+    $logins += $seed["SEED_USER_${n}_USERNAME"]
   }
 
   $plantilla = Get-Content (Join-Path $raiz "backend\.env.example") -Encoding UTF8
   $salida = foreach ($linea in $plantilla) {
     if ($linea -match "^DATABASE_URL=") { "DATABASE_URL=$url" }
     elseif ($linea -match "^NODE_ENV=") { "NODE_ENV=production" }
-    elseif ($linea -match "^(SEED_USER_[12]_(NAME|USERNAME|PASSWORD))=") { "$($Matches[1])='$($seed[$Matches[1]])'" }
+    elseif ($linea -match "^(SEED_USER_[123]_(NAME|USERNAME|PASSWORD))=") { "$($Matches[1])='$($seed[$Matches[1]])'" }
     else { $linea }
   }
   [System.IO.File]::WriteAllLines($envBackend, $salida, (New-Object System.Text.UTF8Encoding($false)))
