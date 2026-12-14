@@ -6,7 +6,7 @@
 
 ## Cómo se probó
 
-- **API:** `docs/pruebas/issue-59-verificar.mjs` contra bases de datos desechables y recién migradas: 33 de 33 en PostgreSQL 16 y en PostgreSQL 18.
+- **API:** `docs/pruebas/verificar-criterios-de-aceptacion.mjs` contra bases de datos desechables y recién migradas: 33 de 33 en PostgreSQL 16 y en PostgreSQL 18.
 - **Primera pasada:** encontró fallos en los puntos 4 y 5, en la eliminación de secciones con PostgreSQL 18 y en el inicio de sesión. Todos están corregidos.
 - **Pantalla:** recorrido automatizado en Microsoft Edge: inicio de sesión, listados, descargas de Excel y PDF, vista de impresión, ficha, edición y nueva matrícula.
 - **Pruebas automáticas del backend:** 39 de 39.
@@ -65,5 +65,5 @@ Antes, el bloqueo por intentos se mostraba como «No se pudo conectar con el ser
 Usar solo con una base de datos de prueba, porque el script inserta datos. Requiere los usuarios `prueba1` y `prueba2` creados con el seed.
 
 ```bash
-API_URL=http://localhost:3005 CLAVE=<contraseña de prueba> node docs/pruebas/issue-59-verificar.mjs
+API_URL=http://localhost:3005 CLAVE=<contraseña de prueba> node docs/pruebas/verificar-criterios-de-aceptacion.mjs
 ```

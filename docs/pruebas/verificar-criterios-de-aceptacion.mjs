@@ -1,6 +1,6 @@
 // Comprueba contra la API real los criterios de aceptación que se pueden verificar sin pantalla.
 // Usar SOLO con una base de datos de prueba recién creada (migrada y con seed): inserta datos.
-//   API_URL=http://localhost:3005 CLAVE=... node docs/pruebas/issue-59-verificar.mjs
+//   API_URL=http://localhost:3005 CLAVE=... node docs/pruebas/verificar-criterios-de-aceptacion.mjs
 const API = `${process.env.API_URL ?? 'http://localhost:3005'}/api`;
 const CLAVE = process.env.CLAVE;
 let token = '';
