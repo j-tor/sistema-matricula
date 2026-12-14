@@ -147,3 +147,16 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+# ===========================
+# Proyecto - Entradas extra
+# ===========================
+
+# Docker volumes
+postgres_data/
+
+# Frontend build output
+frontend/dist/
+
+
+Sistema de Matrícula Estudiantil (1)

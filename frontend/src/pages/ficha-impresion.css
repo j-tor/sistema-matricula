@@ -1,0 +1,65 @@
+﻿.ficha-impresion {
+  display: none;
+}
+
+@media print {
+  @page ficha {
+    size: letter portrait;
+    margin: 0.45in;
+  }
+
+  body:has(> .ficha-impresion) > :not(.ficha-impresion) {
+    display: none !important;
+  }
+
+  .ficha-impresion {
+    display: block;
+    page: ficha;
+    color: #000;
+  }
+
+  .ficha-impresion > .MuiPaper-root {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .ficha-impresion .cabecera-ficha {
+    padding-bottom: 7pt;
+  }
+
+  .ficha-impresion .foto-ficha {
+    display: grid;
+    width: 65pt;
+    height: 78pt;
+  }
+
+  .ficha-impresion .parte-ficha {
+    margin-top: 10pt;
+    break-inside: avoid;
+  }
+
+  .ficha-impresion .parte-ficha h3 {
+    padding: 3pt 6pt;
+    margin-bottom: 6pt;
+    border-bottom: 1px solid #555;
+  }
+
+  .ficha-impresion .datos-ficha {
+    grid-template-columns: 1fr 1fr;
+    gap: 5pt 10pt;
+  }
+
+  .ficha-impresion .datos-ficha .MuiTypography-root {
+    font-size: 9pt;
+  }
+
+  .ficha-impresion .firmas-ficha {
+    margin-top: 25pt;
+    break-inside: avoid;
+  }
+
+  .ficha-impresion .pie-ficha {
+    margin-top: 12pt;
+  }
+}
