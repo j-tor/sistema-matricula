@@ -118,7 +118,7 @@ export default function AppLayout() {
         minHeight: "100vh",
       }}
     >
-      <Sidebar />
+      <Sidebar esAdmin={usuario.rol === "SUPERADMIN"} />
 
       <Box
         sx={{

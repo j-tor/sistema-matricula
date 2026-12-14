@@ -11,6 +11,7 @@ import FichaMatricula from "./pages/FichaMatricula";
 import ReporteEstudiantes from "./pages/ReporteEstudiantes";
 import ReporteEncargados from "./pages/ReporteEncargados";
 import EditarMatricula from "./pages/EditarMatricula";
+import Usuarios from "./pages/Usuarios";
 
 function App() {
   return (
@@ -26,6 +27,7 @@ function App() {
             <Route path="/buscar-matriculas/:id" element={<FichaMatricula />} />
             <Route path="/buscar-matriculas/:id/editar" element={<EditarMatricula />} />
             <Route path="/cursos-secciones" element={<CursosSecciones />} />
+            <Route path="/usuarios" element={<Usuarios />} />
             <Route path="/reportes" element={<Navigate to="/reportes/estudiantes" replace />} />
             <Route path="/reportes/estudiantes" element={<ReporteEstudiantes />} />
             <Route path="/reportes/encargados" element={<ReporteEncargados />} />
