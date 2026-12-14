@@ -24,6 +24,16 @@ Para cargar los datos iniciales, completa las variables `SEED_USER_*` en `backen
 
 Después de cambiar el código, vuelve a ejecutar `docker compose up -d --build`.
 
+### Datos de demostración (opcional)
+
+Después de la carga inicial, este comando crea los años lectivos 2024 y 2025 con sus secciones (7mo a 9no: secciones 1 y 2; 10mo a 12vo: una por bachillerato) y deja vacío el año actual. Se puede repetir sin duplicar datos. No lo ejecutes en la instalación real del instituto.
+
+```powershell
+docker compose exec backend pnpm db:seed:demo
+```
+
+Sin Docker para el backend: `pnpm --filter backend db:seed:demo`.
+
 ## Desarrollo local (sin contenedores para backend y frontend)
 
 Instala Node.js 20 o superior, pnpm 9 o superior y Docker Desktop. Desde la raíz:
@@ -59,6 +69,8 @@ Vite redirige `/api` y `/health` al backend. Las variables `PORT` y `FRONTEND_UR
 | `pnpm --filter backend db:migrate` | Aplica las migraciones pendientes |
 | `pnpm --filter backend db:migrate:dev` | Crea una nueva migración a partir de `schema.prisma` |
 | `pnpm --filter backend db:seed` | Carga los datos iniciales |
+| `pnpm --filter backend db:seed:demo` | Crea cursos y secciones de 2024 y 2025 (demostración) |
+| `docker compose exec backend pnpm db:seed:demo` | Lo mismo, dentro del contenedor |
 | `pnpm --filter backend db:studio` | Abre Prisma Studio para ver los datos |
 
 Las pruebas HTTP simulan la conexión de base de datos. Para verificar la conexión real, inicia PostgreSQL y consulta `/health`.
@@ -69,7 +81,7 @@ Las pruebas HTTP simulan la conexión de base de datos. Para verificar la conexi
 - `src/app.module.ts`: módulo raíz.
 - `src/app.controller.ts`: ruta `GET /api`.
 - `src/database/`: `PrismaService` global, que se conecta al iniciar y cierra la conexión al detener la aplicación.
-- `prisma/`: `schema.prisma`, migraciones y `seed.ts`.
+- `prisma/`: `schema.prisma`, migraciones, `seed.ts` (datos iniciales) y `seed-demo.ts` (datos de demostración).
 - `src/health/`: ruta `GET /health`, responde 200 con BD conectada y 500 si falla.
 - `test/`: pruebas HTTP.
 
