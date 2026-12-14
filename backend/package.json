@@ -16,6 +16,7 @@
     "test": "pnpm build && node --test test/*.test.cjs",
     "lint": "tsc --noEmit",
     "db:seed": "prisma db seed",
+    "db:seed:demo": "tsx prisma/seed-demo.ts",
     "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
