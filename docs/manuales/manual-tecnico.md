@@ -171,14 +171,11 @@ La documentación interactiva está en `http://localhost:3005/api/docs`. Todas l
 | `/api/alumnos`, `/api/responsables` | Búsqueda, historial y vínculos |
 | `/api/dashboard`, `/api/reportes` | Totales y reportes |
 
-## 11. Pruebas y datos de demostración
+## 11. Pruebas
 
 ```powershell
 pnpm test                                        # compila y prueba el backend
-docker compose exec backend pnpm db:seed:demo    # cursos y secciones de 2024 y 2025
 ```
-
-No cargue datos de demostración en la instalación real.
 
 ## 12. Solución de problemas
 
